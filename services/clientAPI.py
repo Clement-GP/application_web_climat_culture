@@ -60,6 +60,17 @@ def recuperer_et_sauvegarder_climat(
         data = reponse.json()
 
         champs_a_supprimer = [
+                  "generationtime_ms",
+                  "utc_offset_seconds",
+                  "timezone",
+                  "timezone_abbreviation",
+                  "elevation",
+                ]
+        
+        for champ in champs_a_supprimer:
+            data.pop(champ, None)
+
+        champs_a_supprimer = [
           "generationtime_ms",
           "utc_offset_seconds",
           "timezone",
