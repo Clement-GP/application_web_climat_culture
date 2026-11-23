@@ -5,7 +5,7 @@ import json
 import time
 from typing import Any, Callable, Hashable
 
-from openMetoAPI import OpenMeteoClient, OpenMeteoError
+from openMeteoAPI import OpenMeteoClient, OpenMeteoError
 
 
 class CachedOpenMeteoClient:
