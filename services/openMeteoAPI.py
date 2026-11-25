@@ -1,7 +1,11 @@
-import hashlib
+# -*- coding: utf-8 -*-
+"""Client HTTP pour l'API Open-Meteo (sans gestion de cache)."""
+
+from datetime import date
 import json
 import os
 import time
+from typing import Any
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -9,122 +13,130 @@ import warnings
 
 
 class OpenMeteoError(Exception):
-    """Erreur liée à l'API Open-Meteo : réseau, HTTP, quota ou réponse inattendue."""
+    """Exception levée lors d'une erreur liée aux appels de l'API Open-Meteo."""
+
 
 class OpenMeteoClient:
-    """Client HTTP pour l'API Open-Meteo, avec cache et gestion du quota."""
+    """Client HTTP pur pour récupérer les séries climatiques Open-Meteo."""
 
     BASE_URL = "https://climate-api.open-meteo.com/v1/climate"
     ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive"
-    DELAIS_RETRY = (0, 5, 15, 30)  # 4 tentatives max, avec des pauses de plus en plus longues
+    DELAIS_RETRY: tuple[int, ...] = (0, 5, 15, 30)
 
-    def __init__(self, api_key=None, cache_dir=None, env_path=None, timeout=60):
-        """Prépare le client.
+    def __init__(
+        self,
+        api_key: str | None = None,
+        env_path: str | None = None,
+        timeout: int = 60,
+    ) -> None:
+        """Initialise le client Open-Meteo.
+
         Args:
-            api_key   : clé API. Si absente, on la cherche dans l'environnement ou le .env.
-            cache_dir : dossier du cache. Par défaut : <dossier du script>/data/cache.
-            env_path  : chemin du fichier .env. Par défaut : <dossier du script>/.env.
-            timeout   : délai d'attente maximal par requête, en secondes.
-        """
-        # Les chemins par défaut sont relatifs à ce fichier
-        dossier_script = os.path.dirname(os.path.abspath(__file__))
-        self.cache_dir = cache_dir or os.path.join(dossier_script, "data", "cache")
-        self.timeout = timeout
+            api_key: Clé API optionnelle pour accéder aux serveurs dédiés.
+            env_path: Chemin vers un fichier `.env` contenant `OPENMETEO_API_KEY`.
+            timeout: Délai maximal d'attente des requêtes HTTP en secondes.
 
-        env_path = env_path or os.path.join(dossier_script, ".env")
+        Raises:
+            ValueError: Si `timeout` est inférieur ou égal à zéro.
+        """
+        if timeout <= 0:
+            raise ValueError("Le délai d'attente (timeout) doit être strictement positif.")
+
+        self.timeout = timeout
         self.api_key = api_key or self._charger_cle_api(env_path)
 
-    # ------------------------------------------------------------------
-    # Clé API
-    # ------------------------------------------------------------------
+    @staticmethod
+    def _charger_cle_api(chemin_env: str | None = None) -> str | None:
+        """Charge la clé API depuis les variables d'environnement ou un fichier `.env`.
 
-    def _charger_cle_api(self, chemin_env):
-        """Cherche la clé API et la retourne (ou None si elle est introuvable)."""
-        # 1. Variable d'environnement (prioritaire)
-        cle = os.environ.get("OPENMETEO_API_KEY", "").strip()
+        Args:
+            chemin_env: Chemin vers le fichier `.env` à inspecter (optionnel).
+
+        Returns:
+            La clé API nettoyée si elle est trouvée et non vide, `None` sinon.
+        """
+        cle = os.getenv("OPENMETEO_API_KEY")
         if cle:
-            return cle
+            cle_nettoyee = cle.strip().strip("\"'")
+            if cle_nettoyee:
+                return cle_nettoyee
 
-        # 2. Fichier .env (s'il n'existe pas, on n'utilisera pas de clé)
-        if not os.path.isfile(chemin_env):
-            return None
+        chemins_a_tester: list[str] = []
+        if chemin_env:
+            if os.path.isdir(chemin_env):
+                chemins_a_tester.append(os.path.join(chemin_env, ".env"))
+            else:
+                chemins_a_tester.append(chemin_env)
+        else:
+            dossier_services = os.path.dirname(os.path.abspath(__file__))
+            dossier_racine = os.path.dirname(dossier_services)
+            chemins_a_tester.extend([
+                os.path.join(dossier_racine, ".env"),
+                os.path.join(os.getcwd(), ".env"),
+                os.path.join(dossier_services, ".env"),
+            ])
 
-        try:
-            with open(chemin_env, encoding="utf-8") as fichier:
-                for ligne in fichier:
-                    ligne = ligne.strip()
-                    # On saute les lignes vides et les commentaires (# ...)
-                    if not ligne or ligne.startswith("#"):
-                        continue
-                    # Découpe "NOM=valeur" au premier "="
-                    nom, separateur, valeur = ligne.partition("=")
-                    if separateur and nom.strip() == "OPENMETEO_API_KEY":
-                        return valeur.strip().strip("\"'") or None
-        except OSError:
-            pass  # fichier illisible : on continue sans clé
+        for chemin in chemins_a_tester:
+            if os.path.isfile(chemin):
+                try:
+                    with open(chemin, encoding="utf-8-sig") as fichier:
+                        for ligne in fichier:
+                            ligne = ligne.strip()
+                            if not ligne or ligne.startswith("#"):
+                                continue
+                            nom, sep, valeur = ligne.partition("=")
+                            if sep:
+                                nom_propre = nom.strip()
+                                if nom_propre.startswith("export "):
+                                    nom_propre = nom_propre[7:].strip()
+                                if nom_propre == "OPENMETEO_API_KEY":
+                                    valeur_propre = valeur.strip().strip("\"'")
+                                    if valeur_propre:
+                                        return valeur_propre
+                except OSError:
+                    continue
+
         return None
 
-    # ------------------------------------------------------------------
-    # Cache
-    # ------------------------------------------------------------------
+    @staticmethod
+    def _url_client(base_url: str) -> str:
+        """Convertit une URL publique en URL dédiée aux comptes munis d'une clé API.
 
-    def _chemin_cache(self, params, base_url):
-        """Retourne le chemin du fichier de cache associé à une requête."""
-        empreinte = dict(params)
-        if base_url != self.BASE_URL:
-            empreinte["_url"] = base_url
-        texte = json.dumps(empreinte, sort_keys=True)
-        # Transforme le texte des paramètres en une empreinte MD5 de 32 caractères, servant de nom unique au fichier de cache
-        signature = hashlib.md5(texte.encode("utf-8")).hexdigest()
-        return os.path.join(self.cache_dir, f"{signature}.json")
-
-    def est_en_cache(self, params, base_url=None):
-        """Indique si la réponse à cette requête est déjà stockée sur le disque.
         Args:
-            params   : paramètres de la requête (dictionnaire).
-            base_url : URL de l'API (par défaut BASE_URL).
+            base_url: URL de base publique de l'API Open-Meteo.
+
         Returns:
-            True si le fichier de cache existe, False sinon.
+            L'URL préfixée par `customer-` pour les accès authentifiés.
         """
-        base_url = base_url or self.BASE_URL
-        return os.path.isfile(self._chemin_cache(params, base_url))
+        return base_url.replace("https://", "https://customer-", 1)
 
-    def _lire_cache(self, chemin):
-        """Lit un fichier de cache et retourne son contenu (dictionnaire)."""
-        if not os.path.isfile(chemin):
-            return None
-        try:
-            with open(chemin, encoding="utf-8") as fichier:
-                donnees = json.load(fichier)
-        except (OSError, json.JSONDecodeError):
-            return None
-        return donnees if isinstance(donnees, dict) else None
+    def _construire_url(self, params: dict[str, Any], base_url: str) -> str:
+        """Construit l'URL complète encodée avec la clé API si elle est configurée.
 
-    def _ecrire_cache(self, chemin, donnees):
-        """Enregistre une réponse de l'API dans un fichier JSON."""
-        try:
-            os.makedirs(self.cache_dir, exist_ok=True)  # crée le dossier s'il manque
-            with open(chemin, "w", encoding="utf-8") as fichier:
-                json.dump(donnees, fichier)
-        except OSError as exc:
-            warnings.warn(
-                f"Écriture dans le cache impossible ({chemin}) : {exc}",
-                RuntimeWarning,
-            )
+        Args:
+            params: Dictionnaire des paramètres de requête HTTP.
+            base_url: URL cible de l'endpoint Open-Meteo.
 
-    # ------------------------------------------------------------------
-    # Appel HTTP
-    # ------------------------------------------------------------------
-
-    def _construire_url(self, params, base_url):
-        """Assemble l'URL finale : adresse de l'API + paramètres encodés (?a=1&b=2)."""
+        Returns:
+            L'URL prête à être interrogée par `urllib.request`.
+        """
         if self.api_key:
-            base_url = base_url.replace("https://", "https://customer-", 1)
-            params = {**params, "apikey": self.api_key}  # copie : `params` reste intact
-        return f"{base_url}?{urllib.parse.urlencode(params)}"
+            query = urllib.parse.urlencode({**params, "apikey": self.api_key})
+            return f"{self._url_client(base_url)}?{query}"
 
-    def _lire_raison_erreur(self, erreur):
-        """Extrait le message d'explication d'une erreur HTTP (HTTPError)."""
+        query = urllib.parse.urlencode(params)
+        return f"{base_url}?{query}"
+
+    @staticmethod
+    def _extraire_raison_erreur(erreur: urllib.error.HTTPError) -> str:
+        """Extrait un message d'erreur lisible depuis une réponse HTTP en échec.
+
+        Args:
+            erreur: Exception `HTTPError` levée lors de l'appel réseau.
+
+        Returns:
+            La raison fournie par le serveur ou le libellé HTTP par défaut.
+        """
         try:
             contenu = erreur.read().decode("utf-8", errors="replace")
             donnees = json.loads(contenu)
@@ -132,128 +144,170 @@ class OpenMeteoClient:
                 return str(donnees["reason"])
             return contenu.strip()
         except Exception:
-            # Corps illisible ou non JSON : on se rabat sur la raison HTTP standard
             return str(erreur.reason or "")
 
-    def requete(self, params, base_url=None):
-        """Envoie une requête à l'API et retourne la réponse JSON (dictionnaire).
+    @staticmethod
+    def _est_refus_cle(code_http: int, raison: str) -> bool:
+        """Détermine si l'échec HTTP est dû à une clé API invalide ou expirée.
 
-        Déroulement :
-          1. si la réponse est déjà dans le cache, on la retourne ;
-          2. sinon on interroge l'API, avec jusqu'à 4 tentatives si le quota est dépassé (HTTP 429) ;
-          3. une réponse valide est enregistrée dans le cache avant d'être retournée.
         Args:
-            params   : paramètres de la requête (dictionnaire).
-            base_url : URL de l'API.
+            code_http: Code de statut HTTP renvoyé par le serveur.
+            raison: Message d'erreur extrait du corps de la réponse.
+
+        Returns:
+            `True` si l'erreur signale un rejet de clé API, `False` sinon.
         """
-        base_url = base_url or self.BASE_URL
-        chemin_cache = self._chemin_cache(params, base_url)
+        return code_http in (400, 401, 403) and "api key" in raison.lower()
 
-        # 1. Regarder dans le cache
-        donnees = self._lire_cache(chemin_cache)
-        if donnees is not None:
-            return donnees
+    def requete(
+        self, params: dict[str, Any], base_url: str | None = None
+    ) -> dict[str, Any]:
+        """Exécute directement une requête HTTP GET vers l'API Open-Meteo.
 
-        # 2. Sinon, appel réseau
+        Gère automatiquement les nouvelles tentatives en cas de limitation de débit
+        (HTTP 429) ainsi que le repli vers l'API publique si la clé API est refusée.
+
+        Args:
+            params: Paramètres de la requête (coordonnées, dates, variables, etc.).
+            base_url: URL d'endpoint alternative (utilise `BASE_URL` par défaut).
+
+        Returns:
+            Le dictionnaire JSON désérialisé renvoyé par l'API.
+
+        Raises:
+            OpenMeteoError: En cas d'erreur HTTP, réseau, de dépassement de délai,
+                de quota épuisé ou de réponse JSON invalide.
+        """
+        url_cible = base_url or self.BASE_URL
+
         for attente in self.DELAIS_RETRY:
             if attente > 0:
                 time.sleep(attente)
 
-            # L'URL est reconstruite à chaque tentative car self.api_key peut changer
-            url = self._construire_url(params, base_url)
+            url = self._construire_url(params, url_cible)
 
             try:
                 with urllib.request.urlopen(url, timeout=self.timeout) as reponse:
                     donnees = json.load(reponse)
                 if not isinstance(donnees, dict):
                     raise OpenMeteoError("Format de réponse inattendu de l'API.")
-                self._ecrire_cache(chemin_cache, donnees)  # 3. mémorisation
                 return donnees
 
             except urllib.error.HTTPError as exc:
-                # Le serveur a répondu, mais avec un code d'erreur.
-                if exc.code == 429:  # quota dépassé : on passe à la tentative suivante
+                if exc.code == 429:
                     continue
 
-                raison = self._lire_raison_erreur(exc)
-
-                # Clé API refusée : on abandonne la clé et on relance toute la requête en mode gratuit.
-                cle_refusee = exc.code in (400, 401, 403) and "api key" in raison.lower()
-                if self.api_key and cle_refusee:
+                raison = self._extraire_raison_erreur(exc)
+                if self.api_key and self._est_refus_cle(exc.code, raison):
                     warnings.warn(
                         "Clé API Open-Meteo refusée : bascule vers l'accès gratuit.",
                         RuntimeWarning,
                     )
                     self.api_key = None
-                    return self.requete(params, base_url)
+                    return self.requete(params, url_cible)
 
                 detail = f" ({raison})" if raison else ""
-                raise OpenMeteoError(f"Erreur HTTP {exc.code} lors de l'appel API{detail}.") from exc
+                raise OpenMeteoError(
+                    f"Erreur HTTP {exc.code} lors de l'appel API{detail}."
+                ) from exc
 
             except urllib.error.URLError as exc:
-                # Le serveur n'a pas pu être joint (pas de connexion, DNS...)
-                raise OpenMeteoError(f"Erreur réseau lors de la connexion à l'API : {exc.reason}") from exc
+                raise OpenMeteoError(
+                    f"Erreur réseau lors de la connexion à l'API : {exc.reason}"
+                ) from exc
 
             except TimeoutError as exc:
-                # Le serveur n'a pas répondu dans le délai `self.timeout`
-                raise OpenMeteoError(f"Délai d'attente dépassé ({self.timeout} s) pour l'API.") from exc
+                raise OpenMeteoError(
+                    f"Délai d'attente dépassé ({self.timeout} s) pour l'API."
+                ) from exc
 
             except json.JSONDecodeError as exc:
-                # Le serveur a répondu, mais pas avec du JSON valide
-                raise OpenMeteoError("Réponse JSON invalide reçue depuis l'API.") from exc
+                raise OpenMeteoError(
+                    "Réponse JSON invalide reçue depuis l'API."
+                ) from exc
 
-        # La boucle s'est terminée sans return : toutes les tentatives ont reçu un 429
-        raise OpenMeteoError("Quota de requêtes dépassé (HTTP 429) après plusieurs tentatives.")
+        raise OpenMeteoError(
+            "Quota de requêtes dépassé (HTTP 429) après plusieurs tentatives."
+        )
 
-    # ------------------------------------------------------------------
-    # Méthode métier
-    # ------------------------------------------------------------------
+    def recuperer_tmin(
+        self,
+        latitude: float,
+        longitude: float,
+        date_debut: str,
+        date_fin: str,
+        modele: str = "MRI_AGCM3_2_S",
+    ) -> dict[str, list[Any]]:
+        """Récupère les températures minimales journalières pour un point et une période.
 
-    def recuperer_tmin(self, lat, long, debut, fin, modele="MRI_AGCM3_2_S"):
-        """Récupère les températures minimales journalières d'un lieu sur une période.
         Args:
-            lat   : latitude en degrés décimaux, entre -90 et 90.
-            long  : longitude en degrés décimaux, entre -180 et 180.
-            debut : premier jour, au format "AAAA-MM-JJ".
-            fin   : dernier jour (inclus), au format "AAAA-MM-JJ".
-            modele     : modèle climatique Open-Meteo (par défaut MRI_AGCM3_2_S).
+            latitude: Latitude du point géographique comprise entre -90 et 90.
+            longitude: Longitude du point géographique comprise entre -180 et 180.
+            date_debut: Date de début au format ISO `AAAA-MM-JJ`.
+            date_fin: Date de fin au format ISO `AAAA-MM-JJ`.
+            modele: Identifiant du modèle climatique Open-Meteo.
+
         Returns:
-            Un dictionnaire de deux listes de même longueur :
-            {"date": ["2019-01-01", ...], "t_min": [2.1, ...]}
-            (températures en °C, à la même position que la date correspondante).
+            Un dictionnaire contenant deux listes alignées :
+            `{"date": [...], "t_min": [...]}`.
+
+        Raises:
+            ValueError: Si les coordonnées, les dates ou le modèle sont invalides.
+            OpenMeteoError: Si l'API ne renvoie pas de données exploitables.
         """
-        # Vérification des arguments avant tout appel réseau
-        if not (-90 <= lat <= 90) or not (-180 <= long <= 180):
-            raise ValueError("Coordonnées géographiques invalides (latitude ou longitude hors bornes).")
-        # Le format AAAA-MM-JJ permet de comparer les dates comme du simple texte
-        if debut > fin:
-            raise ValueError("La date de début doit être antérieure ou égale à la date de fin.")
+        if not (-90 <= latitude <= 90) or not (-180 <= longitude <= 180):
+            raise ValueError(
+                "Coordonnées géographiques invalides (latitude ou longitude hors bornes)."
+            )
 
-        # La correction de biais par défaut est conservée pour assurer la cohérence entre modèles.
-        params = {"latitude": lat, "longitude": long, "start_date": debut, "end_date": fin, "models": modele, "daily": "temperature_2m_min"}
-        reponse = self.requete(params)
+        try:
+            debut_iso = date.fromisoformat(date_debut)
+            fin_iso = date.fromisoformat(date_fin)
+        except ValueError as exc:
+            raise ValueError(
+                "Les dates doivent respecter le format ISO valide 'AAAA-MM-JJ'."
+            ) from exc
 
-        # Vérification de la réponse : l'API doit fournir un bloc "daily" non vide
-        daily = reponse.get("daily")
+        if debut_iso > fin_iso:
+            raise ValueError(
+                "La date de début doit être antérieure ou égale à la date de fin."
+            )
+
+        if not modele or not modele.strip():
+            raise ValueError("Le nom du modèle climatique ne peut pas être vide.")
+
+        params = {
+            "latitude": latitude,
+            "longitude": longitude,
+            "start_date": date_debut,
+            "end_date": date_fin,
+            "models": modele,
+            "daily": "temperature_2m_min",
+        }
+
+        donnees = self.requete(params)
+        daily = donnees.get("daily")
         if not isinstance(daily, dict) or not daily.get("time"):
-            raise OpenMeteoError("Aucune donnée journalière retournée (vérifier le modèle ou la période).")
+            raise OpenMeteoError(
+                "Aucune donnée journalière retournée (vérifier le modèle ou la période)."
+            )
 
         dates = daily["time"]
-        temperatures = daily.get("temperature_2m_min", [])
-        # Chaque date doit avoir sa température, sinon les deux listes seraient décalées
-        if len(dates) != len(temperatures):
-            raise OpenMeteoError("Données incohérentes : le nombre de dates diffère des températures.")
+        t_min = daily.get("temperature_2m_min", [])
+        if len(dates) != len(t_min):
+            raise OpenMeteoError(
+                "Données incohérentes : le nombre de dates diffère des températures."
+            )
 
-        return {"date": dates, "t_min": temperatures}
+        return {"date": dates, "t_min": t_min}
 
-# Test de l'API
+
 if __name__ == "__main__":
     client = OpenMeteoClient()
     mode = "serveurs dédiés (clé API)" if client.api_key else "API publique"
     print(f"Mode : {mode}")
 
     try:
-        # Toulouse (43.60 N, 1.44 E), année 2019
         resultat = client.recuperer_tmin(43.60, 1.44, "2019-01-01", "2019-12-31")
         print(
             f"Jours récupérés : {len(resultat['date'])} | "
