@@ -1,5 +1,5 @@
 body {
-    background-color: #82827A
+    background-color: #F1F1E9
 }
 h1 { 
     color: #4B0082 ;
@@ -7,4 +7,51 @@ h1 {
     text-align: center; 
     font-family: Brush Script MT; 
     margin : 20%
+}
+
+
+.navbar {
+    background-color: #ffffff !important;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.navbar-brand {
+    font-weight: bold;
+    font-size: 1.5rem;
+    color: #000000 !important;
+}
+
+.navbar-brand img {
+    margin-right: 10px;
+    width: 40px;
+    height: 40px;
+}
+
+.nav-link {
+    color: #000000 !important;
+    font-weight: 500;
+    margin-left: 20px;
+}
+
+.nav-link:hover {
+    color: #666666 !important;
+}
+
+.btn-connexion {
+    background-color: #000000;
+    color: #ffffff !important;
+    border: none;
+    padding: 8px 20px;
+    border-radius: 4px;
+    margin-left: 20px;
+}
+
+.btn-connexion:hover {
+    background-color: #333333;
+    color: #ffffff;
+}
+
+.nav-bar-icon {
+    position: relative;
+    top: -2px;
 }
