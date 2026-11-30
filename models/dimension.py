@@ -36,7 +36,7 @@ class Dim_culture(Base):
     besoin_eau_mm = Column(Float, nullable=False)
     t_opt_min_c = Column(Float, nullable=False)
     t_opt_max_c = Column(Float, nullable=False)
-    seuil_stress_thermique = Column(Float, nullable=False)
+    seuil_stress_thermique_c = Column(Float, nullable=False)
     source = Column(String(500), nullable=False)
     
     def __repr__(self):
