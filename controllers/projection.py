@@ -21,29 +21,34 @@ def projection():
                            liste_communes=liste_communes, 
                            liste_cultures=liste_cultures)
     
-@projection_bp.route("/resultat", methods=["GET"])
+@projection_bp.route("/projection/resultat", methods=["GET"])
 def resultat():
     # Récuperer les éléments du formulaire
     commune_brut = request.args.get("commune", "00000")
     commune_insee = commune_brut[-5:]
-    culture = request.args.get("culture")
+    culture_nom = request.args.get("culture")
     date_debut = request.args.get("date_debut")
     date_fin = request.args.get("date_fin")
     
-    # try:
-    session = Session()
-    commune = session.query(Dim_commune).where(Dim_commune.code_insee == commune_insee).first()
-    
-    clientAPI = CachedOpenMeteoClient(OpenMeteoClient)
-    resultats = clientAPI.recuperer_tmin(commune.latitude, commune.longitude, date_debut, date_fin) # type: ignore #BROKEN
-    
-    
-    # except:
-    #     return render_template("error.html")
+    try:
+        session = Session()
+        commune = session.query(Dim_commune).where(Dim_commune.code_insee == commune_insee).first()
+        culture = session.query(Dim_culture).where(Dim_culture.nom_culture == culture_nom).first()
+        
+        clientAPI = CachedOpenMeteoClient(OpenMeteoClient())
+        resultats = clientAPI.recuperer_tmin(commune.latitude, commune.longitude, date_debut, date_fin) # type: ignore
+
+        if min(resultats["t_min"]) <= culture.seuil_gel_c:
+            statut_culture = "non_viable"
+        else:
+            statut_culture = "viable"
+            
+    except:
+        return render_template("error.html")
     
     return render_template("resultat.html",
                            commune=commune,
                            culture=culture,
-                           date_debut=date_debut,
-                           date_fin=date_fin,
+                           temp_gel=culture.seuil_gel_c,
+                           statut_culture=statut_culture,
                            resultats=resultats)

@@ -3,6 +3,247 @@
 {% block titre %}resultat{% endblock %}
 
 {% block contenu %}
-    <p>Vous avez choisi la commune {{commune}}, avec la culture {{culture}}, sur la période {{date_debut}} - {{date_fin}}</p>
-    <p>{{resultats}}</p>
+    <!-- <p>Vous avez choisi la commune {{commune}}, avec la culture {{culture}}, sur la période {{date_debut}} - {{date_fin}}</p>
+    <p>{{resultats}}</p> -->
+
+    <!-- Grille principale : Carte à gauche / Résultats et graphiques à droite -->
+    <div class="projection-grid container projection-page">
+
+        <!-- Colonne gauche : Carte du territoire -->
+        <section class="projection-card projection-carte-card">
+            <h2 class="projection-carte-titre">CARTE DU TERRITOIRE :</h2>
+
+            <div id="carte-territoire" class="projection-carte-zone">
+
+            </div>
+
+            <div class="projection-carte-legende">
+                <div class="legende-item">
+                    <span class="legende-point legende-viable"></span>
+                    <span>Viable</span>
+                </div>
+                <div class="legende-item">
+                    <span class="legende-point legende-menacee"></span>
+                    <span>Menacée</span>
+                </div>
+                <div class="legende-item">
+                    <span class="legende-point legende-non-viable"></span>
+                    <span>Non viable</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Colonne droite : Diagnostic + Graphiques -->
+        <div class="projection-colonne-droite">
+
+            <!-- Carte d'état / consigne -->
+            <section class="projection-card projection-statut-card">
+                {% if statut_culture is defined and statut_culture %}
+                    <h2 class="projection-statut-titre">
+                        {{ request.args.get('culture', 'Culture') }} - {{ statut_culture }}
+                    </h2>
+                    {% if statut_culture == "viable" %}
+                        <p>La culture peur se développer plainement à l'endroit et la période choisie</p>
+                    {% elif statut_culture == "menacee" %}
+                        <p>La culture choisie peut difficilement se développer plainement a l'endroit et la période choisie</p>
+                    {% else %}
+                        <p>La culture ne peut pas se développer plainement a l'endroit et la période choisie</p>
+                    {% endif %}
+                {% else %}
+                    <h2>Erreur</h2>
+                {% endif %}
+            </section>
+
+            <!-- Graphique linéaire : Évolution climatique -->
+            <section class="projection-card projection-graphique-card">
+                <h3 class="projection-graphique-titre">Évolution climatique sur la période donnée</h3>
+                <div class="projection-canvas-wrapper">
+                    <canvas id="chart-evolution"></canvas>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const container = document.getElementById("carte-territoire");
+            if (!container || typeof L === "undefined") return;
+
+            const nom = {{ commune.nom_commune | tojson }};
+            const lat = Number({{ commune.latitude | tojson }});
+            const long = Number({{ commune.longitude | tojson }});
+            const hasCoords = Number.isFinite(lat) && Number.isFinite(long);
+
+            // Bornes approximatives de la France métropolitaine
+            const metropoleBounds = L.latLngBounds(
+                [41.0, -5.5], // Sud-Ouest
+                [51.5, 9.8]   // Nord-Est
+            );
+
+            const estEnMetropole = hasCoords && metropoleBounds.contains([lat, long]);
+            const centreInitial = hasCoords && !estEnMetropole
+                ? [lat, long]
+                : [46.603354, 1.888334];
+            const zoomInitial = hasCoords && !estEnMetropole ? 10 : 6;
+
+            const map = L.map("carte-territoire", {
+                center: centreInitial,
+                zoom: zoomInitial,
+                minZoom: 4,
+                maxZoom: 14
+            });
+
+            // Fond de carte OpenStreetMap
+            L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+                attribution: "&copy; OpenStreetMap contributors"
+            }).addTo(map);
+
+            // Contrainte de navigation uniquement si la commune est en métropole (ou par défaut)
+            if (estEnMetropole || !hasCoords) {
+                map.setMaxBounds(metropoleBounds);
+                map.on("drag", function () {
+                    map.panInsideBounds(metropoleBounds, { animate: false });
+                });
+            }
+
+            const couleursStatut = {
+                viable: "#74D14C",
+                menacee: "#F7DA4E",
+                non_viable: "#ECA454"
+            };
+
+            // Fonction utilitaire pour ajouter un marqueur coloré selon le statut
+            function ajouterMarqueur(markerLat, markerLng, markerNom, statut, detail = "") {
+                const couleur = couleursStatut[statut] || "#000000";
+
+                return L.circleMarker([markerLat, markerLng], {
+                    radius: 9,
+                    fillColor: couleur,
+                    color: "#000000",
+                    weight: 1.5,
+                    opacity: 1,
+                    fillOpacity: 0.9
+                })
+                .bindPopup(`<strong>${markerNom}</strong><br>${detail}`)
+                .addTo(map);
+            }
+
+            if (hasCoords) {
+                ajouterMarqueur(lat, long, nom, {{ statut_culture | tojson }}, "Statut : Viable");
+            }
+
+            // Recalcul de la taille si le conteneur change de dimensions (ex: responsive)
+            window.addEventListener("resize", function () {
+                map.invalidateSize();
+            });
+        });
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        const donneesTemp = {{ resultats | default({"date": [], "t_min": []}) | tojson }};
+        const seuilGelC = {{ (temp_gel if temp_gel is defined else none) | tojson }};
+
+        document.addEventListener("DOMContentLoaded", function () {
+            const canvas = document.getElementById("chart-evolution");
+            if (!canvas || typeof Chart === "undefined") return;
+
+            const labels = Array.isArray(donneesTemp.date) ? donneesTemp.date : [];
+            const tMinValues = Array.isArray(donneesTemp.t_min) ? donneesTemp.t_min : [];
+
+            const datasets = [
+                {
+                    label: "Température minimale (°C)",
+                    data: tMinValues,
+                    borderColor: "#74D14C",
+                    backgroundColor: "rgba(116, 209, 76, 0.15)",
+                    borderWidth: 2.5,
+                    pointRadius: 3,
+                    pointHoverRadius: 6,
+                    tension: 0.2,
+                    fill: false
+                }
+            ];
+
+            // Ligne constante pour le seuil de gel si renseigné
+            const seuilNum = seuilGelC !== null && seuilGelC !== "" ? Number(seuilGelC) : null;
+            if (seuilNum !== null && Number.isFinite(seuilNum) && labels.length > 0) {
+                datasets.push({
+                    label: `Seuil de gel (${seuilNum} °C)`,
+                    data: labels.map(() => seuilNum),
+                    borderColor: "#ECA454",
+                    backgroundColor: "#ECA454",
+                    borderWidth: 2,
+                    borderDash: [6, 6],
+                    pointRadius: 0,
+                    pointHoverRadius: 4,
+                    fill: false
+                });
+            }
+
+            // Calcul des bornes Y pour inclure éventuellement un seuil négatif (ex: 0 °C ou -2 °C)
+            const allNumericValues = [
+                ...tMinValues.filter((v) => typeof v === "number" && Number.isFinite(v)),
+                ...(seuilNum !== null && Number.isFinite(seuilNum) ? [seuilNum] : [])
+            ];
+            const minVal = allNumericValues.length ? Math.min(...allNumericValues) : 0;
+            const maxVal = allNumericValues.length ? Math.max(...allNumericValues) : 29;
+
+            new Chart(canvas, {
+                type: "line",
+                data: {
+                    labels: labels,
+                    datasets: datasets
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: "index",
+                        intersect: false
+                    },
+                    plugins: {
+                        legend: {
+                            position: "top",
+                            labels: {
+                                usePointStyle: true,
+                                pointStyle: "circle",
+                                color: "#000000"
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function (ctx) {
+                                    return `${ctx.dataset.label} : ${ctx.parsed.y} °C`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                display: false
+                            },
+                            ticks: {
+                                color: "#000000",
+                                maxTicksLimit: 10
+                            }
+                        },
+                        y: {
+                            suggestedMin: Math.min(25, Math.floor(minVal - 1)),
+                            suggestedMax: Math.max(29, Math.ceil(maxVal + 1)),
+                            ticks: {
+                                color: "#000000",
+                                callback: function (value) {
+                                    return `${value} °C`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        });
+    </script>
 {% endblock %}

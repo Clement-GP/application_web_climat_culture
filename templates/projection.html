@@ -3,51 +3,86 @@
 {% block titre %}Projection{% endblock %}
 
 {% block contenu %}
-    <div>
-        <form id="projection-form" method="get" action="resultat">
-            <input type="text" id="commune" name="commune" list="communes-list" placeholder="Rechercher une commune..." autocomplete="off">
-            <datalist id="communes-list">
-                {% for commune in liste_communes %}
-                    <option value="{{ commune }}">
-                {% endfor %}
-            </datalist>
+<div class="container projection-page">
 
-            <select id="culture" name="culture">
-                <option value="" selected disabled>-- Choisir une culture --</option>
-                {% for culture in liste_cultures %}
-                    <option value="{{ culture }}">{{ culture }}</option>
-                {% endfor %}
-            </select>
+    <!-- Barre de filtres -->
+    <section class="projection-filtres-card">
+        <form id="projection-form" class="projection-filtres-form" method="get" action="{{ url_for('projection.resultat') }}">
+            <span class="projection-filtres-label">Filtres :</span>
 
-            <input type="date" id="date_debut" name="date_debut">
-            <input type="date" id="date_fin" name="date_fin">
+            <div class="projection-champ">
+                <label for="commune">Commune</label>
+                <input type="text" id="commune" name="commune" list="communes-list"
+                       placeholder="Selection" autocomplete="on"
+                       value="{{ request.args.get('commune', '') }}">
+                <datalist id="communes-list">
+                    {% for commune in liste_communes %}
+                        <option value="{{ commune }}">
+                    {% endfor %}
+                </datalist>
+            </div>
 
-            <button type="submit">Valider</button>
+            <div class="projection-champ">
+                <label for="culture">Culture</label>
+                <select id="culture" name="culture">
+                    <option value="" disabled {% if not request.args.get('culture') %}selected{% endif %}>Selection</option>
+                    {% for culture in liste_cultures %}
+                        <option value="{{ culture }}" {% if request.args.get('culture') == culture %}selected{% endif %}>
+                            {{ culture }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="projection-champ projection-champ-dates">
+                <label for="date_debut">Date</label>
+                <div class="projection-dates-inputs">
+                    <input type="date" id="date_debut" name="date_debut"
+                           aria-label="Date de début"
+                           value="{{ request.args.get('date_debut', '') }}">
+                    <span class="projection-dates-sep">→</span>
+                    <input type="date" id="date_fin" name="date_fin"
+                           aria-label="Date de fin"
+                           value="{{ request.args.get('date_fin', '') }}">
+                </div>
+            </div>
+
+            <div class="projection-champ-action">
+                <button type="submit" class="btn-analyser">Analyser</button>
+            </div>
         </form>
-        <p id="message-erreur"></p>
-    </div>
 
-    <script>
-        document.getElementById("projection-form").addEventListener("submit", function(event) {
-            const commune = document.getElementById("commune").value.trim();
-            const culture = document.getElementById("culture").value;
-            const dateDebut = document.getElementById("date_debut").value;
-            const dateFin = document.getElementById("date_fin").value;
-            const messageErreur = document.getElementById("message-erreur");
+        <p id="message-erreur" class="projection-erreur"></p>
+    </section>
+    <section class="projection-card projection-statut-card">
+        <p class="projection-consigne">
+            Sélectionnez une commune, une culture et les critères souhaités,
+            puis lancez l'analyse pour découvrir les résultats.
+        </p>
+    </section>
+</div>
 
-            if (!commune || !culture || !dateDebut || !dateFin) {
-                event.preventDefault();
-                messageErreur.textContent = "Veuillez remplir tous les champs avant de valider.";
-                return;
-            }
+<script>
+    document.getElementById("projection-form").addEventListener("submit", function(event) {
+        const commune = document.getElementById("commune").value.trim();
+        const culture = document.getElementById("culture").value;
+        const dateDebut = document.getElementById("date_debut").value;
+        const dateFin = document.getElementById("date_fin").value;
+        const messageErreur = document.getElementById("message-erreur");
 
-            if (dateFin < dateDebut) {
-                event.preventDefault();
-                messageErreur.textContent = "La date de fin doit être supérieure ou égale à la date de début.";
-                return;
-            }
+        if (!commune || !culture || !dateDebut || !dateFin) {
+            event.preventDefault();
+            messageErreur.textContent = "Veuillez remplir tous les champs avant de valider.";
+            return;
+        }
 
-            messageErreur.textContent = "";
-        });
-    </script>
+        if (dateFin < dateDebut) {
+            event.preventDefault();
+            messageErreur.textContent = "La date de fin doit être supérieure ou égale à la date de début.";
+            return;
+        }
+
+        messageErreur.textContent = "";
+    });
+</script>
 {% endblock %}

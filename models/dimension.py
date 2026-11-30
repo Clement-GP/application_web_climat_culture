@@ -93,12 +93,10 @@ class Fact_indicateur(Base):
 class Utilisateur(Base):
     """
     # TODO commenter
-    #! #HACK a corriger
     """
     __tablename__ = "utilisateur"
     
-    id_utilisateur = Column(Integer, primary_key=True, autoincrement=True)
-    identifiant = Column(String(100), nullable=False)
+    identifiant = Column(String(100), primary_key=True, nullable=False)
     mdp = Column(String(100), nullable=False)
     
     def __repr__(self):
