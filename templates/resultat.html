@@ -43,11 +43,11 @@
                         {{ request.args.get('culture', 'Culture') }} - {{ statut_culture }}
                     </h2>
                     {% if statut_culture == "viable" %}
-                        <p>La culture peur se développer plainement à l'endroit et la période choisie</p>
+                        <p>La culture peut se développer plainement à l'endroit et la période choisie</p>
                     {% elif statut_culture == "menacee" %}
-                        <p>La culture choisie peut difficilement se développer plainement a l'endroit et la période choisie</p>
+                        <p>La culture choisie peut difficilement se développer plainement à l'endroit et la période choisie</p>
                     {% else %}
-                        <p>La culture ne peut pas se développer plainement a l'endroit et la période choisie</p>
+                        <p>La culture ne peut pas se développer plainement à l'endroit et la période choisie</p>
                     {% endif %}
                 {% else %}
                     <h2>Erreur</h2>
