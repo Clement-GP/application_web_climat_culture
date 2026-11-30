@@ -3,5 +3,51 @@
 {% block titre %}Projection{% endblock %}
 
 {% block contenu %}
+    <div>
+        <form id="projection-form" method="get" action="resultat">
+            <input type="text" id="commune" name="commune" list="communes-list" placeholder="Rechercher une commune..." autocomplete="off">
+            <datalist id="communes-list">
+                {% for commune in liste_communes %}
+                    <option value="{{ commune }}">
+                {% endfor %}
+            </datalist>
 
+            <select id="culture" name="culture">
+                <option value="" selected disabled>-- Choisir une culture --</option>
+                {% for culture in liste_cultures %}
+                    <option value="{{ culture }}">{{ culture }}</option>
+                {% endfor %}
+            </select>
+
+            <input type="date" id="date_debut" name="date_debut">
+            <input type="date" id="date_fin" name="date_fin">
+
+            <button type="submit">Valider</button>
+        </form>
+        <p id="message-erreur"></p>
+    </div>
+
+    <script>
+        document.getElementById("projection-form").addEventListener("submit", function(event) {
+            const commune = document.getElementById("commune").value.trim();
+            const culture = document.getElementById("culture").value;
+            const dateDebut = document.getElementById("date_debut").value;
+            const dateFin = document.getElementById("date_fin").value;
+            const messageErreur = document.getElementById("message-erreur");
+
+            if (!commune || !culture || !dateDebut || !dateFin) {
+                event.preventDefault();
+                messageErreur.textContent = "Veuillez remplir tous les champs avant de valider.";
+                return;
+            }
+
+            if (dateFin < dateDebut) {
+                event.preventDefault();
+                messageErreur.textContent = "La date de fin doit être supérieure ou égale à la date de début.";
+                return;
+            }
+
+            messageErreur.textContent = "";
+        });
+    </script>
 {% endblock %}

@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+
+{% block titre %}resultat{% endblock %}
+
+{% block contenu %}
+    <p>Vous avez choisi la commune {{commune}}, avec la culture {{culture}}, sur la période {{date_debut}} - {{date_fin}}</p>
+    <p>{{resultats}}</p>
+{% endblock %}
