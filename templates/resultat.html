@@ -40,33 +40,51 @@
             <section class="projection-card projection-statut-card">
                 {% if statut_culture is defined and statut_culture %}
                     <h2 class="projection-statut-titre">
-                        {{ request.args.get('culture', 'Culture') }} - {{ statut_culture }}
+                        {{ request.args.get('culture', 'Culture') }}
                     </h2>
+                    <p>Sur la période choisie il y {{ jours_de_gel }} jour(s) de gels</p>
                     {% if statut_culture == "viable" %}
-                        <p>La culture peut se développer plainement à l'endroit et la période choisie</p>
+                        <p>Viable, la culture peut se développer plainement à l'endroit et l'horizon choisi</p>
                     {% elif statut_culture == "menacee" %}
-                        <p>La culture choisie peut difficilement se développer plainement à l'endroit et la période choisie</p>
+                        <p>Menacée, la culture choisie peut difficilement se développer plainement à l'endroit et l'horizon choisi</p>
                     {% else %}
-                        <p>La culture ne peut pas se développer plainement à l'endroit et la période choisie</p>
+                        <p>Non viable, la culture ne peut pas se développer plainement à l'endroit et l'horizon choisi</p>
                     {% endif %}
                 {% else %}
                     <h2>Erreur</h2>
                 {% endif %}
             </section>
 
+            <!-- Graphique linéaire : Évolution climatique passée (au-dessus) -->
+            <section class="projection-card projection-graphique-card">
+                <h3 class="projection-graphique-titre">Évolution climatique sur la période 2010-01-01 -> 2020-12-31</h3>
+                <div class="projection-canvas-wrapper">
+                    <canvas id="chart-evolution-passe"></canvas>
+                </div>
+            </section>
+
             <!-- Graphique linéaire : Évolution climatique -->
             <section class="projection-card projection-graphique-card">
-                <h3 class="projection-graphique-titre">Évolution climatique sur la période donnée</h3>
+                <h3 class="projection-graphique-titre">Évolution climatique sur la période {{ horizon.date_debut }} -> {{ horizon.date_fin }}</h3>
                 <div class="projection-canvas-wrapper">
                     <canvas id="chart-evolution"></canvas>
                 </div>
             </section>
         </div>
+        <section class="projection-card projection-statut-card">
+            <a href="{{ url_for('projection.projection') }}">Réaliser une nouvelle recherche</a>
+        </section>
     </div>
 
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
+        const statut_culture_brut = {{ statut_culture | tojson }};
+        const statut_culture_texte = new Map();
+        statut_culture_texte.set("viable", "viable");
+        statut_culture_texte.set("menacee", "menacé");
+        statut_culture_texte.set("non_viable", "non viable");
+
         document.addEventListener("DOMContentLoaded", function () {
             const container = document.getElementById("carte-territoire");
             if (!container || typeof L === "undefined") return;
@@ -131,7 +149,7 @@
             }
 
             if (hasCoords) {
-                ajouterMarqueur(lat, long, nom, {{ statut_culture | tojson }}, "Statut : Viable");
+                ajouterMarqueur(lat, long, nom, statut_culture_brut, "Statut : " + statut_culture_texte.get(statut_culture_brut));
             }
 
             // Recalcul de la taille si le conteneur change de dimensions (ex: responsive)
@@ -143,32 +161,115 @@
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
+        const donneesTempPasse = {{ resultats_passe | default({"date": [], "t_min": []}) | tojson }};
         const donneesTemp = {{ resultats | default({"date": [], "t_min": []}) | tojson }};
         const seuilGelC = {{ (temp_gel if temp_gel is defined else none) | tojson }};
 
-        document.addEventListener("DOMContentLoaded", function () {
-            const canvas = document.getElementById("chart-evolution");
+        /**
+         * Réduit une série à environ maxPoints points en conservant le min et le max
+         * de chaque seau chronologique (préserve les extremums locaux et l'allure).
+         */
+        function downsamplerAvecExtremums(labels, values, maxPoints = 120) {
+            const n = Math.min(labels.length, values.length);
+            if (n <= maxPoints) {
+                return {
+                    labels: labels.slice(0, n),
+                    values: values.slice(0, n),
+                    reduit: false
+                };
+            }
+
+            const nbSeaux = Math.max(1, Math.floor(maxPoints / 2));
+            const tailleSeau = n / nbSeaux;
+
+            const outLabels = [];
+            const outValues = [];
+
+            for (let b = 0; b < nbSeaux; b++) {
+                const start = Math.floor(b * tailleSeau);
+                const end = Math.min(n, Math.floor((b + 1) * tailleSeau));
+                if (start >= end) continue;
+
+                let minIdx = -1;
+                let maxIdx = -1;
+                let minVal = Infinity;
+                let maxVal = -Infinity;
+
+                for (let i = start; i < end; i++) {
+                    const v = values[i];
+                    if (typeof v !== "number" || !Number.isFinite(v)) continue;
+
+                    if (v <= minVal) {
+                        minVal = v;
+                        minIdx = i;
+                    }
+                    if (v >= maxVal) {
+                        maxVal = v;
+                        maxIdx = i;
+                    }
+                }
+
+                if (minIdx === -1) continue;
+
+                if (minIdx === maxIdx) {
+                    outLabels.push(labels[minIdx]);
+                    outValues.push(minVal);
+                } else if (minIdx < maxIdx) {
+                    outLabels.push(labels[minIdx], labels[maxIdx]);
+                    outValues.push(minVal, maxVal);
+                } else {
+                    outLabels.push(labels[maxIdx], labels[minIdx]);
+                    outValues.push(maxVal, minVal);
+                }
+            }
+
+            const lastIdx = n - 1;
+            const lastVal = values[lastIdx];
+            if (
+                typeof lastVal === "number" &&
+                Number.isFinite(lastVal) &&
+                outLabels[outLabels.length - 1] !== labels[lastIdx]
+            ) {
+                outLabels.push(labels[lastIdx]);
+                outValues.push(lastVal);
+            }
+
+            return {
+                labels: outLabels,
+                values: outValues,
+                reduit: true
+            };
+        }
+
+        function creerGraphiqueEvolution(canvasId, donnees, seuilGel, couleurLigne = "#74D14C") {
+            const canvas = document.getElementById(canvasId);
             if (!canvas || typeof Chart === "undefined") return;
 
-            const labels = Array.isArray(donneesTemp.date) ? donneesTemp.date : [];
-            const tMinValues = Array.isArray(donneesTemp.t_min) ? donneesTemp.t_min : [];
+            const rawLabels = Array.isArray(donnees?.date) ? donnees.date : [];
+            const rawTMin = Array.isArray(donnees?.t_min) ? donnees.t_min : [];
+
+            const serieReduite = downsamplerAvecExtremums(rawLabels, rawTMin, 120);
+            const labels = serieReduite.labels;
+            const tMinValues = serieReduite.values;
 
             const datasets = [
                 {
-                    label: "Température minimale (°C)",
+                    label: serieReduite.reduit
+                        ? "Température minimale (°C) [extremums]"
+                        : "Température minimale (°C)",
                     data: tMinValues,
-                    borderColor: "#74D14C",
+                    borderColor: couleurLigne,
                     backgroundColor: "rgba(116, 209, 76, 0.15)",
                     borderWidth: 2.5,
-                    pointRadius: 3,
+                    pointRadius: serieReduite.reduit ? 2 : 3,
                     pointHoverRadius: 6,
-                    tension: 0.2,
+                    tension: 0.15,
                     fill: false
                 }
             ];
 
             // Ligne constante pour le seuil de gel si renseigné
-            const seuilNum = seuilGelC !== null && seuilGelC !== "" ? Number(seuilGelC) : null;
+            const seuilNum = seuilGel !== null && seuilGel !== "" ? Number(seuilGel) : null;
             if (seuilNum !== null && Number.isFinite(seuilNum) && labels.length > 0) {
                 datasets.push({
                     label: `Seuil de gel (${seuilNum} °C)`,
@@ -183,7 +284,7 @@
                 });
             }
 
-            // Calcul des bornes Y pour inclure éventuellement un seuil négatif (ex: 0 °C ou -2 °C)
+            // Calcul des bornes Y pour inclure éventuellement un seuil négatif
             const allNumericValues = [
                 ...tMinValues.filter((v) => typeof v === "number" && Number.isFinite(v)),
                 ...(seuilNum !== null && Number.isFinite(seuilNum) ? [seuilNum] : [])
@@ -244,6 +345,11 @@
                     }
                 }
             });
+        }
+
+        document.addEventListener("DOMContentLoaded", function () {
+            creerGraphiqueEvolution("chart-evolution-passe", donneesTempPasse, seuilGelC, "#3B82F6");
+            creerGraphiqueEvolution("chart-evolution", donneesTemp, seuilGelC);
         });
     </script>
 {% endblock %}

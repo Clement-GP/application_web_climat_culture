@@ -22,7 +22,7 @@ class Config:
     DB_PASSWORD = os.getenv("DB_PASSWORD")
     DB_HOST = os.getenv("DB_HOST")
     DB_NAME = os.getenv("DB_NAME")
-    SECRET_KEY = os.getenv("SECRET_KEY", "dev-secret")
+    SECRET_KEY_FLASK = os.getenv("SECRET_KEY_FLASK")
     
     @classmethod
     def db_url(cls):
@@ -43,4 +43,5 @@ class Config:
         Returns:
             str: Clé secrète de l'application.
         """
-        return cls.SECRET_KEY
+        return cls.SECRET_KEY_FLASK
+        

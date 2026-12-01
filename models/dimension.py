@@ -86,7 +86,7 @@ class Fact_indicateur(Base):
     gdd = Column(Float, nullable=False)
     nb_jours_stress_thermique = Column(Integer, nullable=False)
     bilan_hydrique = Column(Float, nullable=False)
-    Verdict = Column(String(200), nullable=False)
+    verdict = Column(String(200), nullable=False)
     
     def __repr__(self):
         return f"{self.id_indicateur}"

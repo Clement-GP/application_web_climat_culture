@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block titre %}resultat{% endblock %}
+
+{% block contenu %}
+<div class="container projection-page">
+    <section class="projection-card projection-statut-card">
+        <div class="historique-header">
+            <h1 class="historique-titre">Historique des recherches déjà réalisées</h1>
+            <a href="{{ url_for('projection.clear') }}" class="btn-supprimer-donnees">
+                <svg class="btn-supprimer-icone" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                    <path d="M10 11v6"></path>
+                    <path d="M14 11v6"></path>
+                    <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+                </svg>
+                <span>Supprimer mes données</span>
+            </a>
+        </div>
+    </section>
+    <div>
+        {% if liste_fact_indicateur != [] %}
+            {% set communes_map = dict(liste_communes) %}
+            {% set horizons_map = dict(liste_horizon) %}
+            {% set cultures_map = dict(liste_culture) %}
+            {% set modeles_map = dict(liste_modele) %}
+            {% for fact_indicateur in liste_fact_indicateur %}
+                <section class="projection-card projection-statut-card" id="fact_indicateur_{{fact_indicateur.id_indicateur}}">
+                    <details>
+                        <summary>{{communes_map.get(fact_indicateur.code_insee, fact_indicateur.code_insee)}} - {{ horizons_map.get(fact_indicateur.id_temps, fact_indicateur.id_temps) }} - {{ cultures_map.get(fact_indicateur.id_culture, fact_indicateur.id_culture) }}</summary>
+                        <ul>
+                            <li><strong>Commune :</strong> {{ communes_map.get(fact_indicateur.code_insee, fact_indicateur.code_insee) }} ({{ fact_indicateur.code_insee }})</li>
+                            <li><strong>Temps (horizon) :</strong> {{ horizons_map.get(fact_indicateur.id_temps, fact_indicateur.id_temps) }}</li>
+                            <li><strong>Culture :</strong> {{ cultures_map.get(fact_indicateur.id_culture, fact_indicateur.id_culture) }}</li>
+                            <li><strong>Modèle :</strong> {{ modeles_map.get(fact_indicateur.id_modele, fact_indicateur.id_modele) }}</li>
+                            <li><strong>Jours de gel :</strong> {{ fact_indicateur.nb_jours_gel }} jour(s)</li>
+                            <li><strong>GDD :</strong> {{ fact_indicateur.gdd | round(2) }}</li>
+                            <li><strong>Stress thermique :</strong> {{ fact_indicateur.nb_jours_stress_thermique }} jour(s)</li>
+                            <li><strong>Bilan hydrique :</strong> {{ fact_indicateur.bilan_hydrique | round(2) }}</li>
+                            <li><strong>Verdict :</strong> {{ fact_indicateur.verdict }}</li>
+                        </ul>
+                    </details>
+                </section>
+            {% endfor %}
+        {% else %}
+            <section class="projection-card projection-statut-card">
+                <p>Vous avez effectuer aucune recherche <a href="{{ url_for('projection.projection') }}">Rechercher</a></p>
+            </section>
+        {% endif %}
+    </div>
+</div>
+<script>
+    function ouvrirDetailsDepuisAncre() {
+        const hash = window.location.hash;
+        if (!hash || hash.length <= 1) return;
+
+        const cible = document.getElementById(hash.slice(1));
+        if (!cible) return;
+
+        // Si l'ancre pointe directement sur un <details> ou un <summary> à l'intérieur
+        const details = cible.matches("details")
+            ? cible
+            : cible.querySelector("details") || cible.closest("details");
+
+        if (details) {
+            details.open = true;
+            cible.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+    }
+
+    document.addEventListener("DOMContentLoaded", ouvrirDetailsDepuisAncre);
+    window.addEventListener("hashchange", ouvrirDetailsDepuisAncre);
+</script>
+{% endblock %}

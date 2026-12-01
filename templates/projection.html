@@ -12,12 +12,12 @@
 
             <div class="projection-champ">
                 <label for="commune">Commune</label>
-                <input type="text" id="commune" name="commune" list="communes-list"
-                       placeholder="Selection" autocomplete="on"
-                       value="{{ request.args.get('commune', '') }}">
+                <input type="text" id="commune" list="communes-list"
+                    placeholder="Selection" autocomplete="off">
+                <input type="hidden" id="commune-insee" name="commune">
                 <datalist id="communes-list">
                     {% for commune in liste_communes %}
-                        <option value="{{ commune }}">
+                        <option value="{{ commune.nom_commune }}" data-insee="{{ commune.code_insee }}"></option>
                     {% endfor %}
                 </datalist>
             </div>
@@ -27,24 +27,23 @@
                 <select id="culture" name="culture">
                     <option value="" disabled {% if not request.args.get('culture') %}selected{% endif %}>Selection</option>
                     {% for culture in liste_cultures %}
-                        <option value="{{ culture }}" {% if request.args.get('culture') == culture %}selected{% endif %}>
-                            {{ culture }}
+                        <option value="{{ culture.nom_culture }}" {% if request.args.get('culture') == culture %}selected{% endif %}>
+                            {{ culture.nom_culture }}
                         </option>
                     {% endfor %}
                 </select>
             </div>
 
             <div class="projection-champ projection-champ-dates">
-                <label for="date_debut">Date</label>
-                <div class="projection-dates-inputs">
-                    <input type="date" id="date_debut" name="date_debut"
-                           aria-label="Date de début"
-                           value="{{ request.args.get('date_debut', '') }}">
-                    <span class="projection-dates-sep">→</span>
-                    <input type="date" id="date_fin" name="date_fin"
-                           aria-label="Date de fin"
-                           value="{{ request.args.get('date_fin', '') }}">
-                </div>
+                <label for="horizon">Horizon</label>
+                <select id="horizon" name="horizon">
+                    <option value="" disabled>Horizon</option>
+                    {% for horizon in liste_horizons %}
+                        <option value="{{ horizon.id_temps }}">
+                            {{ horizon.annee_horizon }}
+                        </option>
+                    {% endfor %}
+                </select>
             </div>
 
             <div class="projection-champ-action">
@@ -56,7 +55,7 @@
     </section>
     <section class="projection-card projection-statut-card">
         <p class="projection-consigne">
-            Sélectionnez une commune, une culture et les critères souhaités,
+            Sélectionnez une commune, une culture et l'horizon sur 10 ans,
             puis lancez l'analyse pour découvrir les résultats.
         </p>
     </section>
@@ -66,23 +65,68 @@
     document.getElementById("projection-form").addEventListener("submit", function(event) {
         const commune = document.getElementById("commune").value.trim();
         const culture = document.getElementById("culture").value;
-        const dateDebut = document.getElementById("date_debut").value;
-        const dateFin = document.getElementById("date_fin").value;
+        const horizon = document.getElementById("horizon").value;
         const messageErreur = document.getElementById("message-erreur");
 
-        if (!commune || !culture || !dateDebut || !dateFin) {
+        if (!commune || !culture || !horizon ) {
             event.preventDefault();
             messageErreur.textContent = "Veuillez remplir tous les champs avant de valider.";
             return;
         }
 
-        if (dateFin < dateDebut) {
-            event.preventDefault();
-            messageErreur.textContent = "La date de fin doit être supérieure ou égale à la date de début.";
-            return;
-        }
-
         messageErreur.textContent = "";
     });
+</script>
+<script>
+    (function () {
+        const inputVisible = document.getElementById("commune");
+        const inputInsee = document.getElementById("commune-insee");
+        const options = Array.from(document.querySelectorAll("#communes-list option"));
+        const form = inputVisible ? inputVisible.closest("form") : null;
+
+        if (!inputVisible || !inputInsee) return;
+
+        // Construit une correspondance nom_commune -> code_insee
+        const nomVersInsee = new Map();
+        const inseeVersNom = new Map();
+
+        options.forEach((opt) => {
+            const nom = opt.value;
+            const insee = opt.dataset.insee;
+            if (nom && insee) {
+                nomVersInsee.set(nom, insee);
+                inseeVersNom.set(insee, nom);
+            }
+        });
+
+        // Pré-remplissage éventuel si ?commune=CODE_INSEE est présent dans l'URL
+        const params = new URLSearchParams(window.location.search);
+        const inseeInitial = params.get("commune");
+        if (inseeInitial && inseeVersNom.has(inseeInitial)) {
+            inputVisible.value = inseeVersNom.get(inseeInitial);
+            inputInsee.value = inseeInitial;
+        }
+
+        function synchroniserInsee() {
+            const saisie = inputVisible.value.trim();
+            inputInsee.value = nomVersInsee.get(saisie) || "";
+        }
+
+        inputVisible.addEventListener("input", synchroniserInsee);
+        inputVisible.addEventListener("change", synchroniserInsee);
+
+        if (form) {
+            form.addEventListener("submit", function (event) {
+                synchroniserInsee();
+                if (!inputInsee.value) {
+                    event.preventDefault();
+                    const msg = document.getElementById("message-erreur");
+                    if (msg) {
+                        msg.textContent = "Veuillez sélectionner une commune valide dans la liste.";
+                    }
+                }
+            });
+        }
+    })();
 </script>
 {% endblock %}
