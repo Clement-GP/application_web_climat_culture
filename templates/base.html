@@ -17,15 +17,15 @@
         <nav class="navbar navbar-expand-lg navbar-light">
             <div class="container-fluid">
                 <!-- Logo et nom du site à gauche -->
-                <a class="navbar-brand" href="/">
-                    <img src="/static/images/logo_ble_noir.svg" alt="Logo" width="70" height="70">
+                <a class="navbar-brand" href="{{ url_for('accueil.index') }}">
+                    <img src="{{ url_for('static', filename='images/logo_ble_noir.svg') }}" alt="Logo" width="70" height="70">
                     Agrimat
                 </a>
                 <!-- Liens à droite -->
                 <div class="collapse navbar-collapse" id="navbarNav">
                     <ul class="navbar-nav ms-auto">
                         <li class="nav-item">
-                            <a class="nav-link" href="/projection">Sélection</a>
+                            <a class="nav-link" href="{{ url_for('projection.projection') }}">Sélection</a>
                         </li>
                         <li class="nav-item">
                             <a class="btn btn-connexion" href="#">
@@ -50,7 +50,7 @@
                     <span class="mb-3 mb-md-0 navbar-brand">Agrimat</span> 
                 </div>
                 <ul class="nav col-md-4 justify-content-end">
-                    <li class="nav-item"><a href="#" class="nav-link px-2 text-body-secondary">Accueil</a></li>
+                    <li class="nav-item"><a href="{{ url_for('accueil.index') }}" class="nav-link px-2 text-body-secondary">Accueil</a></li>
                     <li class="nav-item"><a href="#" class="nav-link px-2 text-body-secondary">Mentions légales</a></li>
                     <li class="nav-item"><a href="#" class="nav-link px-2 text-body-secondary">À propos</a></li>
                     <li class="nav-item"><a href="#" class="nav-link px-2 text-body-secondary">FAQ</a></li>

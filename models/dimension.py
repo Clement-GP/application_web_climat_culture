@@ -1,4 +1,4 @@
-# TODO commenter
+"""Modèles ORM SQLAlchemy représentant les tables de dimension et de faits."""
 
 from sqlalchemy.orm import declarative_base
 from sqlalchemy import Column, Integer, String, ForeignKey, UniqueConstraint, Float
@@ -8,7 +8,7 @@ Base = declarative_base()
 
 class Dim_commune(Base):
     """
-    # TODO commenter
+    """Modèles ORM SQLAlchemy représentant les tables de dimension et de faits."""
     """
     __tablename__ = "dim_commune"
     
@@ -24,7 +24,7 @@ class Dim_commune(Base):
     
 class Dim_culture(Base):
     """
-    # TODO commenter
+    """Modèles ORM SQLAlchemy représentant les tables de dimension et de faits."""
     """
     __tablename__ = "dim_culture"
     
@@ -44,7 +44,7 @@ class Dim_culture(Base):
     
 class Dim_modele(Base):
     """
-    # TODO commenter
+    """Modèles ORM SQLAlchemy représentant les tables de dimension et de faits."""
     """
     __tablename__ = "dim_modele"
     
@@ -56,7 +56,7 @@ class Dim_modele(Base):
     
 class Dim_temps(Base): 
     """
-    # TODO commenter
+    """Modèles ORM SQLAlchemy représentant les tables de dimension et de faits."""
     """
     __tablename__ = "dim_temps"
     
@@ -70,7 +70,7 @@ class Dim_temps(Base):
     
 class Fact_indicateur(Base):
     """
-    # TODO commenter
+    """Modèles ORM SQLAlchemy représentant les tables de dimension et de faits."""
     """
     __tablename__ = "fact_indicateur"
     
@@ -92,7 +92,7 @@ class Fact_indicateur(Base):
     
 class Utilisateur(Base):
     """
-    # TODO commenter
+    """Modèles ORM SQLAlchemy représentant les tables de dimension et de faits."""
     """
     __tablename__ = "utilisateur"
     

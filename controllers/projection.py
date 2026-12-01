@@ -9,9 +9,7 @@ projection_bp = Blueprint('projection', __name__)
 
 @projection_bp.route("/projection", methods=["GET"])
 def projection():
-    """
-    # TODO commenter
-    """
+    """Affiche le formulaire de sélection de commune et de culture pour la projection."""
     session = Session()
     
     liste_communes = session.query(Dim_commune).all()
