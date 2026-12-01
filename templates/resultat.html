@@ -40,14 +40,15 @@
             <section class="projection-card projection-statut-card">
                 {% if statut_culture is defined and statut_culture %}
                     <h2 class="projection-statut-titre">
-                        {{ request.args.get('culture', 'Culture') }} - {{ statut_culture }}
+                        {{ request.args.get('culture', 'Culture') }}
                     </h2>
+                    <p>Sur la période choisie il y {{ jours_de_gel }} jour(s) de gels</p>
                     {% if statut_culture == "viable" %}
-                        <p>La culture peut se développer plainement à l'endroit et la période choisie</p>
+                        <p>Viable, la culture peut se développer plainement à l'endroit et la période choisie</p>
                     {% elif statut_culture == "menacee" %}
-                        <p>La culture choisie peut difficilement se développer plainement à l'endroit et la période choisie</p>
+                        <p>Menacée, la culture choisie peut difficilement se développer plainement à l'endroit et la période choisie</p>
                     {% else %}
-                        <p>La culture ne peut pas se développer plainement à l'endroit et la période choisie</p>
+                        <p>Non viable, la culture ne peut pas se développer plainement à l'endroit et la période choisie</p>
                     {% endif %}
                 {% else %}
                     <h2>Erreur</h2>

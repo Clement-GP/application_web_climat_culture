@@ -30,14 +30,18 @@ def resultat():
     
     try:
         session = Session()
-        commune = session.query(Dim_commune).where(Dim_commune.code_insee == commune_insee).first()
-        culture = session.query(Dim_culture).where(Dim_culture.nom_culture == culture_nom).first()
+        commune:Dim_commune = session.query(Dim_commune).where(Dim_commune.code_insee == commune_insee).first()
+        culture:Dim_culture = session.query(Dim_culture).where(Dim_culture.nom_culture == culture_nom).first()
         
         clientAPI = CachedOpenMeteoClient(OpenMeteoClient())
         resultats = clientAPI.recuperer_tmin(commune.latitude, commune.longitude, date_debut, date_fin) # type: ignore
 
-        if min(resultats["t_min"]) <= culture.seuil_gel_c:
+        jours_de_gel = sum(1 for x in resultats["t_min"] if float(x) <= culture.seuil_gel_c)
+
+        if jours_de_gel >= 5:
             statut_culture = "non_viable"
+        elif jours_de_gel >= 2:
+            statut_culture = "menacee"
         else:
             statut_culture = "viable"
             
@@ -48,5 +52,6 @@ def resultat():
                            commune=commune,
                            culture=culture,
                            temp_gel=culture.seuil_gel_c,
+                           jours_de_gel=jours_de_gel,
                            statut_culture=statut_culture,
                            resultats=resultats)
