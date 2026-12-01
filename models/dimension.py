@@ -76,7 +76,7 @@ class Fact_indicateur(Base):
     
     id_indicateur = Column(Integer, primary_key=True, autoincrement=True)
     id_session = Column(Integer, nullable=False)
-    id_utilisateur = Column(Integer, ForeignKey("utilisateur.id_utilisateur"), nullable=False) #FLAG ??????
+    id_utilisateur = Column(Integer, ForeignKey("utilisateur.id_utilisateur"), nullable=False)
     code_insee = Column(Integer, ForeignKey("dim_commune.code_insee"), nullable=False)
     id_temps = Column(Integer, ForeignKey("dim_temps.id_temps"), nullable=False)
     id_culture = Column(Integer, ForeignKey("dim_culture.id_culture"), nullable=False)

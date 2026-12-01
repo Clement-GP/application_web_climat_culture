@@ -72,7 +72,7 @@
         statut_culture_texte.set("viable", "viable");
         statut_culture_texte.set("menacee", "menacé");
         statut_culture_texte.set("non_viable", "non viable");
-        
+
         document.addEventListener("DOMContentLoaded", function () {
             const container = document.getElementById("carte-territoire");
             if (!container || typeof L === "undefined") return;
@@ -152,23 +152,105 @@
         const donneesTemp = {{ resultats | default({"date": [], "t_min": []}) | tojson }};
         const seuilGelC = {{ (temp_gel if temp_gel is defined else none) | tojson }};
 
+        /**
+         * Réduit une série à environ maxPoints points en conservant le min et le max
+         * de chaque seau chronologique (préserve les extremums locaux et l'allure).
+         */
+        function downsamplerAvecExtremums(labels, values, maxPoints = 120) {
+            const n = Math.min(labels.length, values.length);
+            if (n <= maxPoints) {
+                return {
+                    labels: labels.slice(0, n),
+                    values: values.slice(0, n),
+                    reduit: false
+                };
+            }
+
+            const nbSeaux = Math.max(1, Math.floor(maxPoints / 2));
+            const tailleSeau = n / nbSeaux;
+
+            const outLabels = [];
+            const outValues = [];
+
+            for (let b = 0; b < nbSeaux; b++) {
+                const start = Math.floor(b * tailleSeau);
+                const end = Math.min(n, Math.floor((b + 1) * tailleSeau));
+                if (start >= end) continue;
+
+                let minIdx = -1;
+                let maxIdx = -1;
+                let minVal = Infinity;
+                let maxVal = -Infinity;
+
+                for (let i = start; i < end; i++) {
+                    const v = values[i];
+                    if (typeof v !== "number" || !Number.isFinite(v)) continue;
+
+                    if (v <= minVal) {
+                        minVal = v;
+                        minIdx = i;
+                    }
+                    if (v >= maxVal) {
+                        maxVal = v;
+                        maxIdx = i;
+                    }
+                }
+
+                if (minIdx === -1) continue;
+
+                if (minIdx === maxIdx) {
+                    outLabels.push(labels[minIdx]);
+                    outValues.push(minVal);
+                } else if (minIdx < maxIdx) {
+                    outLabels.push(labels[minIdx], labels[maxIdx]);
+                    outValues.push(minVal, maxVal);
+                } else {
+                    outLabels.push(labels[maxIdx], labels[minIdx]);
+                    outValues.push(maxVal, minVal);
+                }
+            }
+
+            const lastIdx = n - 1;
+            const lastVal = values[lastIdx];
+            if (
+                typeof lastVal === "number" &&
+                Number.isFinite(lastVal) &&
+                outLabels[outLabels.length - 1] !== labels[lastIdx]
+            ) {
+                outLabels.push(labels[lastIdx]);
+                outValues.push(lastVal);
+            }
+
+            return {
+                labels: outLabels,
+                values: outValues,
+                reduit: true
+            };
+        }
+
         document.addEventListener("DOMContentLoaded", function () {
             const canvas = document.getElementById("chart-evolution");
             if (!canvas || typeof Chart === "undefined") return;
 
-            const labels = Array.isArray(donneesTemp.date) ? donneesTemp.date : [];
-            const tMinValues = Array.isArray(donneesTemp.t_min) ? donneesTemp.t_min : [];
+            const rawLabels = Array.isArray(donneesTemp.date) ? donneesTemp.date : [];
+            const rawTMin = Array.isArray(donneesTemp.t_min) ? donneesTemp.t_min : [];
+
+            const serieReduite = downsamplerAvecExtremums(rawLabels, rawTMin, 120);
+            const labels = serieReduite.labels;
+            const tMinValues = serieReduite.values;
 
             const datasets = [
                 {
-                    label: "Température minimale (°C)",
+                    label: serieReduite.reduit
+                        ? "Température minimale (°C) [extremums]"
+                        : "Température minimale (°C)",
                     data: tMinValues,
                     borderColor: "#74D14C",
                     backgroundColor: "rgba(116, 209, 76, 0.15)",
                     borderWidth: 2.5,
-                    pointRadius: 3,
+                    pointRadius: serieReduite.reduit ? 2 : 3,
                     pointHoverRadius: 6,
-                    tension: 0.2,
+                    tension: 0.15,
                     fill: false
                 }
             ];
@@ -189,7 +271,7 @@
                 });
             }
 
-            // Calcul des bornes Y pour inclure éventuellement un seuil négatif (ex: 0 °C ou -2 °C)
+            // Calcul des bornes Y pour inclure éventuellement un seuil négatif
             const allNumericValues = [
                 ...tMinValues.filter((v) => typeof v === "number" && Number.isFinite(v)),
                 ...(seuilNum !== null && Number.isFinite(seuilNum) ? [seuilNum] : [])
