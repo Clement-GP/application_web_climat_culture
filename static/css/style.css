@@ -361,8 +361,11 @@ h1 {
     align-items: center;
     text-align: center;
 
-    width: 350px;
-    height: 350px;
+    min-width: 350px;
+    min-height: 350px;
+
+    max-width: 500px;
+    max-height: 500px;
 
     margin: 10% auto;
     padding: 20px;

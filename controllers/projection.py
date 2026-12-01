@@ -43,8 +43,8 @@ def resultat():
         else:
             statut_culture = "viable"
             
-    except:
-        return render_template("error.html")
+    except Exception as e:
+        return render_template("error.html", erreur="Une erreur est survenue lors du calcul de votre culture.")
     
     return render_template("resultat.html",
                            commune=commune,
