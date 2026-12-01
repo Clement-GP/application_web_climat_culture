@@ -67,6 +67,12 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
+        const statut_culture_brut = {{ statut_culture | tojson }};
+        const statut_culture_texte = new Map();
+        statut_culture_texte.set("viable", "viable");
+        statut_culture_texte.set("menacee", "menacé");
+        statut_culture_texte.set("non_viable", "non viable");
+        
         document.addEventListener("DOMContentLoaded", function () {
             const container = document.getElementById("carte-territoire");
             if (!container || typeof L === "undefined") return;
@@ -131,7 +137,7 @@
             }
 
             if (hasCoords) {
-                ajouterMarqueur(lat, long, nom, {{ statut_culture | tojson }}, "Statut : Viable");
+                ajouterMarqueur(lat, long, nom, statut_culture_brut, "Statut : " + statut_culture_texte.get(statut_culture_brut));
             }
 
             // Recalcul de la taille si le conteneur change de dimensions (ex: responsive)
