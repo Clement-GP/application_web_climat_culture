@@ -94,5 +94,258 @@ h1 {
 .accueil2 {
     background-color: #F1F1E9;
     margin-top: 5%;
+}
+
+/*==============================================*/
+/*================= Projection =================*/
+/*==============================================*/
+
+.projection-page {
+    padding-top: 2rem;
+    padding-bottom: 3rem;
+}
+
+/* Barre de filtres */
+.projection-filtres-card {
+    background-color: #F1F1E9;
+    border: 1px solid #e2e2d8;
+    border-radius: 12px;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1.75rem;
+}
+
+.projection-filtres-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 1.25rem;
+}
+
+.projection-filtres-label {
+    font-weight: 700;
+    font-size: 1.05rem;
+    color: #000000;
+    padding-bottom: 0.45rem;
+    margin-right: 0.5rem;
+}
+
+.projection-champ {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 180px;
+}
+
+.projection-champ-dates {
+    flex: 1.4 1 280px;
+}
+
+.projection-champ label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #000000;
+    margin-bottom: 0.35rem;
+}
+
+.projection-champ input,
+.projection-champ select {
+    background-color: #ffffff;
+    border: 1px solid #d4d4cc;
+    border-radius: 6px;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.95rem;
+    color: #000000;
+    height: 40px;
+}
+
+.projection-champ input:focus,
+.projection-champ select:focus {
+    outline: none;
+    border-color: #000000;
+}
+
+.projection-dates-inputs {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.projection-dates-inputs input {
+    flex: 1;
+    min-width: 0;
+}
+
+.projection-dates-sep {
+    color: #636363;
+    font-weight: 600;
+}
+
+.projection-champ-action {
+    display: flex;
+    align-items: flex-end;
+}
+
+.btn-analyser {
+    background-color: #000000;
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    padding: 0 1.75rem;
+    height: 40px;
+    font-weight: 600;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.btn-analyser:hover {
+    background-color: #333333;
+}
+
+.projection-erreur {
+    color: #c0392b;
+    font-size: 0.9rem;
+    font-weight: 500;
+    margin: 0;
+}
+
+.projection-erreur:not(:empty) {
+    margin-top: 0.75rem;
+}
+
+/* Grille principale 2 colonnes */
+.projection-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.25fr;
+    gap: 1.75rem;
+    align-items: stretch;
+}
+
+.projection-card {
+    background-color: #F1F1E9;
+    border: 1px solid #e2e2d8;
+    border-radius: 12px;
+    padding: 1.5rem;
+}
+
+/* Colonne gauche : Carte */
+.projection-carte-card {
+    display: flex;
+    flex-direction: column;
+    min-height: 52rem;
+}
+
+.projection-carte-titre {
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    color: #000000;
+    margin-bottom: 1rem;
+}
+
+.projection-carte-zone {
+    flex: 1;
+    background-color: #ffffff;
+    border: 1px solid #e2e2d8;
+    border-radius: 8px;
+    min-height: 380px;
+    position: relative;
+    overflow: hidden;
+}
+
+.projection-carte-legende {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    background-color: #ffffff;
+    border: 1px solid #e2e2d8;
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    margin-top: 1rem;
+    align-self: flex-start;
+}
+
+.legende-item {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: #000000;
+}
+
+.legende-point {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+.legende-viable {
+    background-color: #74D14C;
+}
+
+.legende-menacee {
+    background-color: #F7DA4E;
+}
+
+.legende-non-viable {
+    background-color: #ECA454;
+}
+
+/* Colonne droite : Statut + Graphiques */
+.projection-colonne-droite {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.projection-statut-titre {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: #000000;
+    margin-bottom: 0.4rem;
+}
+
+.projection-statut-texte,
+.projection-consigne {
+    font-size: 0.98rem;
+    color: #636363;
+    margin: 0;
+    line-height: 1.5;
+}
+
+.projection-graphique-card {
+    background-color: #ffffff;
+    border: 1px solid #e2e2d8;
+}
+
+.projection-graphique-titre {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #000000;
+    margin-bottom: 1rem;
+}
+
+.projection-canvas-wrapper {
+    position: relative;
+    width: 100%;
+    height: 220px;
+}
+
+.projection-canvas-pie {
+    height: 240px;
+    max-width: 380px;
+    margin: 0 auto;
+}
+
+/* Responsive */
+@media (max-width: 992px) {
+    .projection-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .projection-carte-card {
+        min-height: 420px;
+    }
     margin-bottom: 5%;
 }
