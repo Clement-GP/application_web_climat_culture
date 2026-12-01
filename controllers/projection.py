@@ -8,6 +8,11 @@ from utils.sessionFlask import SessionFlask
 
 projection_bp = Blueprint('projection', __name__)
 
+clientAPI = CachedOpenMeteoClient(
+    OpenMeteoClient(),
+    duree_vie_seconde=300
+)
+
 @projection_bp.route("/projection", methods=["GET"])
 def projection():
     """Affiche le formulaire de sélection de commune et de culture pour la projection."""
@@ -16,6 +21,8 @@ def projection():
     liste_communes = session.query(Dim_commune).all()
     liste_cultures = session.query(Dim_culture).all()
     liste_horizons = session.query(Dim_temps).all()
+    
+    session.close()
     
     return render_template("projection.html", 
                            liste_communes=liste_communes, 
@@ -45,9 +52,7 @@ def resultat():
     indicateur = session.query(Fact_indicateur).filter_by(**criteres).first()
     
     if indicateur is None:
-        
-        clientAPI = CachedOpenMeteoClient(OpenMeteoClient())
-        
+            
         resultats_passe = clientAPI.recuperer_tmin(commune.latitude, commune.longitude, "2011-01-01", "2020-12-31") # type: ignore
         resultats = clientAPI.recuperer_tmin(commune.latitude, commune.longitude, str(horizon.date_debut), str(horizon.date_fin)) # type: ignore
     
@@ -70,6 +75,7 @@ def resultat():
         )
         session.add(indicateur)
         session.commit()
+        session.close()
         
     else:
         return redirect(f"/projection/historique#fact_indicateur_{indicateur.id_indicateur}")
@@ -94,6 +100,8 @@ def historique():
     liste_culture = session.query(Dim_culture.id_culture, Dim_culture.nom_culture).all()
     liste_modele = session.query(Dim_modele.id_modele, Dim_modele.nom_modele).all()
     
+    session.close()
+    
     return render_template("historique.html",
                            liste_fact_indicateur=liste_fact_indicateur,
                            liste_communes=liste_communes,
@@ -107,5 +115,6 @@ def clear():
     
     session.query(Fact_indicateur).where(Fact_indicateur.id_session == SessionFlask.getSessionID()).delete()
     session.commit()
+    session.close()
     
     return redirect("/projection/historique")

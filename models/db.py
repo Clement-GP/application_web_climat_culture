@@ -11,8 +11,14 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from config import Config
 
-# Moteur SQLAlchemy global de l'application
-engine = create_engine(Config.db_url(), pool_recycle=3600)
+engine = create_engine(
+    Config.db_url(),
+    pool_pre_ping=True,
+    pool_recycle=1800,
+    pool_timeout=10,
+)
 
-# Fabrique de sessions (une session par requête HTTP)
-Session = sessionmaker(bind=engine)
+Session = sessionmaker(
+    bind=engine,
+    expire_on_commit=False,
+)
