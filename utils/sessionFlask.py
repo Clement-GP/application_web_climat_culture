@@ -1,7 +1,7 @@
 from flask import session
 import uuid
 
-class Session():
+class SessionFlask():
     
     @classmethod
     def getSessionID(cls) -> str:

@@ -44,20 +44,28 @@
                     </h2>
                     <p>Sur la période choisie il y {{ jours_de_gel }} jour(s) de gels</p>
                     {% if statut_culture == "viable" %}
-                        <p>Viable, la culture peut se développer plainement à l'endroit et la période choisie</p>
+                        <p>Viable, la culture peut se développer plainement à l'endroit et l'horizon choisi</p>
                     {% elif statut_culture == "menacee" %}
-                        <p>Menacée, la culture choisie peut difficilement se développer plainement à l'endroit et la période choisie</p>
+                        <p>Menacée, la culture choisie peut difficilement se développer plainement à l'endroit et l'horizon choisi</p>
                     {% else %}
-                        <p>Non viable, la culture ne peut pas se développer plainement à l'endroit et la période choisie</p>
+                        <p>Non viable, la culture ne peut pas se développer plainement à l'endroit et l'horizon choisi</p>
                     {% endif %}
                 {% else %}
                     <h2>Erreur</h2>
                 {% endif %}
             </section>
 
+            <!-- Graphique linéaire : Évolution climatique passée (au-dessus) -->
+            <section class="projection-card projection-graphique-card">
+                <h3 class="projection-graphique-titre">Évolution climatique sur la période 2010-01-01 -> 2020-12-31</h3>
+                <div class="projection-canvas-wrapper">
+                    <canvas id="chart-evolution-passe"></canvas>
+                </div>
+            </section>
+
             <!-- Graphique linéaire : Évolution climatique -->
             <section class="projection-card projection-graphique-card">
-                <h3 class="projection-graphique-titre">Évolution climatique sur la période donnée</h3>
+                <h3 class="projection-graphique-titre">Évolution climatique sur la période {{ horizon.date_debut }} -> {{ horizon.date_fin }}</h3>
                 <div class="projection-canvas-wrapper">
                     <canvas id="chart-evolution"></canvas>
                 </div>
@@ -153,6 +161,7 @@
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
+        const donneesTempPasse = {{ resultats_passe | default({"date": [], "t_min": []}) | tojson }};
         const donneesTemp = {{ resultats | default({"date": [], "t_min": []}) | tojson }};
         const seuilGelC = {{ (temp_gel if temp_gel is defined else none) | tojson }};
 
@@ -232,12 +241,12 @@
             };
         }
 
-        document.addEventListener("DOMContentLoaded", function () {
-            const canvas = document.getElementById("chart-evolution");
+        function creerGraphiqueEvolution(canvasId, donnees, seuilGel, couleurLigne = "#74D14C") {
+            const canvas = document.getElementById(canvasId);
             if (!canvas || typeof Chart === "undefined") return;
 
-            const rawLabels = Array.isArray(donneesTemp.date) ? donneesTemp.date : [];
-            const rawTMin = Array.isArray(donneesTemp.t_min) ? donneesTemp.t_min : [];
+            const rawLabels = Array.isArray(donnees?.date) ? donnees.date : [];
+            const rawTMin = Array.isArray(donnees?.t_min) ? donnees.t_min : [];
 
             const serieReduite = downsamplerAvecExtremums(rawLabels, rawTMin, 120);
             const labels = serieReduite.labels;
@@ -249,7 +258,7 @@
                         ? "Température minimale (°C) [extremums]"
                         : "Température minimale (°C)",
                     data: tMinValues,
-                    borderColor: "#74D14C",
+                    borderColor: couleurLigne,
                     backgroundColor: "rgba(116, 209, 76, 0.15)",
                     borderWidth: 2.5,
                     pointRadius: serieReduite.reduit ? 2 : 3,
@@ -260,7 +269,7 @@
             ];
 
             // Ligne constante pour le seuil de gel si renseigné
-            const seuilNum = seuilGelC !== null && seuilGelC !== "" ? Number(seuilGelC) : null;
+            const seuilNum = seuilGel !== null && seuilGel !== "" ? Number(seuilGel) : null;
             if (seuilNum !== null && Number.isFinite(seuilNum) && labels.length > 0) {
                 datasets.push({
                     label: `Seuil de gel (${seuilNum} °C)`,
@@ -336,6 +345,11 @@
                     }
                 }
             });
+        }
+
+        document.addEventListener("DOMContentLoaded", function () {
+            creerGraphiqueEvolution("chart-evolution-passe", donneesTempPasse, seuilGelC, "#3B82F6");
+            creerGraphiqueEvolution("chart-evolution", donneesTemp, seuilGelC);
         });
     </script>
 {% endblock %}

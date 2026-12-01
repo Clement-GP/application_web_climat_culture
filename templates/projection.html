@@ -35,16 +35,15 @@
             </div>
 
             <div class="projection-champ projection-champ-dates">
-                <label for="date_debut">Date</label>
-                <div class="projection-dates-inputs">
-                    <input type="date" id="date_debut" name="date_debut"
-                           aria-label="Date de début"
-                           value="{{ request.args.get('date_debut', '') }}">
-                    <span class="projection-dates-sep">→</span>
-                    <input type="date" id="date_fin" name="date_fin"
-                           aria-label="Date de fin"
-                           value="{{ request.args.get('date_fin', '') }}">
-                </div>
+                <label for="horizon">Horizon</label>
+                <select id="horizon" name="horizon">
+                    <option value="" disabled>Horizon</option>
+                    {% for horizon in liste_horizons %}
+                        <option value="{{ horizon.id_temps }}">
+                            {{ horizon.annee_horizon }}
+                        </option>
+                    {% endfor %}
+                </select>
             </div>
 
             <div class="projection-champ-action">
@@ -56,7 +55,7 @@
     </section>
     <section class="projection-card projection-statut-card">
         <p class="projection-consigne">
-            Sélectionnez une commune, une culture et les critères souhaités,
+            Sélectionnez une commune, une culture et l'horizon sur 10 ans,
             puis lancez l'analyse pour découvrir les résultats.
         </p>
     </section>
@@ -66,19 +65,12 @@
     document.getElementById("projection-form").addEventListener("submit", function(event) {
         const commune = document.getElementById("commune").value.trim();
         const culture = document.getElementById("culture").value;
-        const dateDebut = document.getElementById("date_debut").value;
-        const dateFin = document.getElementById("date_fin").value;
+        const horizon = document.getElementById("horizon").value;
         const messageErreur = document.getElementById("message-erreur");
 
-        if (!commune || !culture || !dateDebut || !dateFin) {
+        if (!commune || !culture || !horizon ) {
             event.preventDefault();
             messageErreur.textContent = "Veuillez remplir tous les champs avant de valider.";
-            return;
-        }
-
-        if (dateFin < dateDebut) {
-            event.preventDefault();
-            messageErreur.textContent = "La date de fin doit être supérieure ou égale à la date de début.";
             return;
         }
 

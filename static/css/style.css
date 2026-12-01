@@ -234,6 +234,10 @@ h1 {
     min-height: 52rem;
 }
 
+.projection-statut-card {
+    margin: 2rem;
+}
+
 .projection-carte-titre {
     font-size: 1rem;
     font-weight: 700;
@@ -349,3 +353,41 @@ h1 {
     }
     margin-bottom: 5%;
 }
+
+.historique-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+
+    .historique-titre {
+        margin: 0;
+    }
+
+    .btn-supprimer-donnees {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.55rem 1rem;
+        border-radius: 8px;
+        border: 1px solid #e05252;
+        background-color: #fff5f5;
+        color: #c53030;
+        font-weight: 600;
+        text-decoration: none;
+        transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+        white-space: nowrap;
+    }
+
+    .btn-supprimer-donnees:hover,
+    .btn-supprimer-donnees:focus-visible {
+        background-color: #c53030;
+        border-color: #c53030;
+        color: #ffffff;
+    }
+
+    .btn-supprimer-icone {
+        flex-shrink: 0;
+    }

@@ -1,8 +1,11 @@
 from flask import Flask
 from controllers.accueil import accueil_bp
 from controllers.projection import projection_bp
+from config import Config
 
 app = Flask(__name__)
+app.secret_key = Config.get_secret_key()
+
 
 app.register_blueprint(accueil_bp)
 app.register_blueprint(projection_bp)

@@ -1,8 +1,9 @@
-from flask import render_template, Blueprint, request
+from flask import render_template, Blueprint, request, redirect
 from models.db import Session
-from models.dimension import Dim_commune, Dim_culture
+from models.dimension import Dim_commune, Dim_culture, Dim_temps, Dim_modele, Fact_indicateur
 from services.openMeteoAPI import OpenMeteoClient
 from services.cachedOpenMeteoAPI import CachedOpenMeteoClient
+from utils.sessionFlask import SessionFlask
 
 
 projection_bp = Blueprint('projection', __name__)
@@ -14,44 +15,97 @@ def projection():
     
     liste_communes = session.query(Dim_commune).all()
     liste_cultures = session.query(Dim_culture).all()
+    liste_horizons = session.query(Dim_temps).all()
     
     return render_template("projection.html", 
                            liste_communes=liste_communes, 
-                           liste_cultures=liste_cultures)
+                           liste_cultures=liste_cultures,
+                           liste_horizons=liste_horizons)
     
 @projection_bp.route("/projection/resultat", methods=["GET"])
 def resultat():
-    # Récuperer les éléments du formulaire
-    commune_brut = request.args.get("commune", "00000")
-    commune_insee = commune_brut[-5:]
-    culture_nom = request.args.get("culture")
-    date_debut = request.args.get("date_debut")
-    date_fin = request.args.get("date_fin")
     
-    try:
-        session = Session()
-        commune:Dim_commune = session.query(Dim_commune).where(Dim_commune.code_insee == commune_insee).first()
-        culture:Dim_culture = session.query(Dim_culture).where(Dim_culture.nom_culture == culture_nom).first()
+    commune_insee = request.args.get("commune")
+    culture_nom = request.args.get("culture")
+    horizon_id = request.args.get("horizon")
+            
+    session = Session()
+    commune:Dim_commune = session.query(Dim_commune).where(Dim_commune.code_insee == commune_insee).first()
+    culture:Dim_culture = session.query(Dim_culture).where(Dim_culture.nom_culture == culture_nom).first()
+    horizon:Dim_temps = session.query(Dim_temps).where(Dim_temps.id_temps == horizon_id).first()
+            
+    criteres = {
+        "id_session": SessionFlask.getSessionID(),
+        "code_insee": commune.code_insee,
+        "id_temps": horizon.id_temps,
+        "id_culture": culture.id_culture,
+        "id_modele": 1,  # TODO
+    }
+    
+    indicateur = session.query(Fact_indicateur).filter_by(**criteres).first()
+    
+    if indicateur is None:
         
         clientAPI = CachedOpenMeteoClient(OpenMeteoClient())
-        resultats = clientAPI.recuperer_tmin(commune.latitude, commune.longitude, date_debut, date_fin) # type: ignore
-
+        
+        resultats_passe = clientAPI.recuperer_tmin(commune.latitude, commune.longitude, "2011-01-01", "2020-12-31") # type: ignore
+        resultats = clientAPI.recuperer_tmin(commune.latitude, commune.longitude, str(horizon.date_debut), str(horizon.date_fin)) # type: ignore
+    
         jours_de_gel = sum(1 for x in resultats["t_min"] if float(x) <= culture.seuil_gel_c)
-
+    
         if jours_de_gel >= 5:
             statut_culture = "non_viable"
         elif jours_de_gel >= 2:
             statut_culture = "menacee"
         else:
             statut_culture = "viable"
+        
+        indicateur = Fact_indicateur(
+            **criteres,
+            nb_jours_gel=jours_de_gel,
+            gdd=0,  # TODO
+            nb_jours_stress_thermique=0,  # TODO
+            bilan_hydrique=0,  # TODO
+            verdict=statut_culture,
+        )
+        session.add(indicateur)
+        session.commit()
+        
+    else:
+        return redirect(f"/projection/historique#fact_indicateur_{indicateur.id_indicateur}")
             
-    except:
-        return render_template("error.html")
-    
     return render_template("resultat.html",
                            commune=commune,
                            culture=culture,
+                           horizon=horizon,
                            temp_gel=culture.seuil_gel_c,
                            jours_de_gel=jours_de_gel,
                            statut_culture=statut_culture,
-                           resultats=resultats)
+                           resultats=resultats,
+                           resultats_passe=resultats_passe)
+    
+@projection_bp.route("/projection/historique")
+def historique():
+    session = Session()
+    
+    liste_fact_indicateur = session.query(Fact_indicateur).where(Fact_indicateur.id_session == SessionFlask.getSessionID()).all()
+    liste_communes = session.query(Dim_commune.code_insee, Dim_commune.nom_commune).all()
+    liste_horizon = session.query(Dim_temps.id_temps, Dim_temps.annee_horizon).all()
+    liste_culture = session.query(Dim_culture.id_culture, Dim_culture.nom_culture).all()
+    liste_modele = session.query(Dim_modele.id_modele, Dim_modele.nom_modele).all()
+    
+    return render_template("historique.html",
+                           liste_fact_indicateur=liste_fact_indicateur,
+                           liste_communes=liste_communes,
+                           liste_horizon=liste_horizon,
+                           liste_culture=liste_culture,
+                           liste_modele=liste_modele)
+    
+@projection_bp.route("/projection/clear")
+def clear():
+    session = Session()
+    
+    session.query(Fact_indicateur).where(Fact_indicateur.id_session == SessionFlask.getSessionID()).delete()
+    session.commit()
+    
+    return redirect("/projection/historique")
