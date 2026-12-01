@@ -1,4 +1,6 @@
-"""Modèles ORM SQLAlchemy représentant les tables de dimension et de faits."""
+"""
+Module contenant les classes de dimension et de faits pour la base de données.
+"""
 
 from sqlalchemy.orm import declarative_base
 from sqlalchemy import Column, Integer, String, ForeignKey, UniqueConstraint, Float
@@ -8,10 +10,9 @@ Base = declarative_base()
 
 class Dim_commune(Base):
     """
-    """Modèles ORM SQLAlchemy représentant les tables de dimension et de faits."""
+    Table de dimension représentant les communes
     """
     __tablename__ = "dim_commune"
-    
     
     code_insee = Column(String(10), primary_key=True)
     nom_commune = Column(String(100), nullable=False)
@@ -24,7 +25,7 @@ class Dim_commune(Base):
     
 class Dim_culture(Base):
     """
-    """Modèles ORM SQLAlchemy représentant les tables de dimension et de faits."""
+    Table de dimension représentant les cultures
     """
     __tablename__ = "dim_culture"
     
@@ -44,7 +45,7 @@ class Dim_culture(Base):
     
 class Dim_modele(Base):
     """
-    """Modèles ORM SQLAlchemy représentant les tables de dimension et de faits."""
+    Table de dimension représentant les modèles climatiques
     """
     __tablename__ = "dim_modele"
     
@@ -56,7 +57,7 @@ class Dim_modele(Base):
     
 class Dim_temps(Base): 
     """
-    """Modèles ORM SQLAlchemy représentant les tables de dimension et de faits."""
+    Table de dimension représentant les horizons temporels de la projection
     """
     __tablename__ = "dim_temps"
     
@@ -70,13 +71,13 @@ class Dim_temps(Base):
     
 class Fact_indicateur(Base):
     """
-    """Modèles ORM SQLAlchemy représentant les tables de dimension et de faits."""
+    Table de faits représentant les indicateurs calculés pour chaque projection
     """
     __tablename__ = "fact_indicateur"
     
     id_indicateur = Column(Integer, primary_key=True, autoincrement=True)
     id_session = Column(Integer, nullable=False)
-    id_utilisateur = Column(Integer, ForeignKey("utilisateur.id_utilisateur"), nullable=False)
+    id_utilisateur = Column(Integer, ForeignKey("utilisateur.id_utilisateur"), nullable=True)
     code_insee = Column(Integer, ForeignKey("dim_commune.code_insee"), nullable=False)
     id_temps = Column(Integer, ForeignKey("dim_temps.id_temps"), nullable=False)
     id_culture = Column(Integer, ForeignKey("dim_culture.id_culture"), nullable=False)
@@ -92,7 +93,7 @@ class Fact_indicateur(Base):
     
 class Utilisateur(Base):
     """
-    """Modèles ORM SQLAlchemy représentant les tables de dimension et de faits."""
+    Table représentant les utilisateurs de l'application
     """
     __tablename__ = "utilisateur"
     
