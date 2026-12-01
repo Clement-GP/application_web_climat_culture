@@ -391,3 +391,37 @@ h1 {
     .btn-supprimer-icone {
         flex-shrink: 0;
     }
+/*==============================================*/
+/*================== Erreur ====================*/
+/*==============================================*/
+
+.erreur {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+
+    min-width: 350px;
+    min-height: 350px;
+
+    max-width: 500px;
+    max-height: 500px;
+
+    margin: 10% auto;
+    padding: 20px;
+
+    background-color: #F1F1E9;
+    border-radius: 15px;
+    box-sizing: border-box;
+}
+
+.erreur svg {
+    margin-bottom: 5%;
+    color: #636363 !important;
+}
+
+.erreur p {
+    color: #636363;
+    margin-bottom: 5%;
+}

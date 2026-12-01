@@ -77,8 +77,8 @@ class Fact_indicateur(Base):
     
     id_indicateur = Column(Integer, primary_key=True, autoincrement=True)
     id_session = Column(String(32), nullable=False)
-    identifiant = Column(Integer, ForeignKey("utilisateur.identifiant"), nullable=True)
-    code_insee = Column(String, ForeignKey("dim_commune.code_insee"), nullable=False)
+    identifiant = Column(String(32), ForeignKey("utilisateur.identifiant"), nullable=True)
+    code_insee = Column(String(10), ForeignKey("dim_commune.code_insee"), nullable=False)
     id_temps = Column(Integer, ForeignKey("dim_temps.id_temps"), nullable=False)
     id_culture = Column(Integer, ForeignKey("dim_culture.id_culture"), nullable=False)
     id_modele = Column(Integer, ForeignKey("dim_modele.id_modele"),nullable=False)
@@ -97,7 +97,7 @@ class Utilisateur(Base):
     """
     __tablename__ = "utilisateur"
     
-    identifiant = Column(String(100), primary_key=True, nullable=False)
+    identifiant = Column(String(32), primary_key=True, nullable=False)
     mdp = Column(String(100), nullable=False)
     
     def __repr__(self):

@@ -80,6 +80,10 @@ def resultat():
     else:
         return redirect(f"/projection/historique#fact_indicateur_{indicateur.id_indicateur}")
             
+    except Exception as e:
+        print(e)
+        return render_template("error.html", erreur=str(e))
+    
     return render_template("resultat.html",
                            commune=commune,
                            culture=culture,
