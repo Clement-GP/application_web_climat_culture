@@ -43,6 +43,9 @@ def resultat():
         culture:Dim_culture = session.query(Dim_culture).where(Dim_culture.nom_culture == culture_nom).first()
         horizon:Dim_temps = session.query(Dim_temps).where(Dim_temps.id_temps == horizon_id).first()
                 
+        if (commune is None or culture is None or horizon is None):
+            raise Exception("Les paramètres renseignés sont incorrects")
+                
         criteres = {
             "id_session": SessionFlask.getSessionID(),
             "code_insee": commune.code_insee,
