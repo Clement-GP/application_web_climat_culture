@@ -1,4 +1,5 @@
-from flask import render_template, Blueprint, request, redirect, flash
+from flask import render_template, Blueprint, request, redirect
+from flask_login import current_user
 from models.db import Session
 from models.dimension import Dim_commune, Dim_culture, Dim_temps, Dim_modele, Fact_indicateur
 from services.openMeteoAPI import OpenMeteoClient
@@ -57,12 +58,16 @@ def resultat():
         statut_culture = "viable"
         
     criteres = {
-        "id_session": SessionFlask.getSessionID(),
         "code_insee": commune.code_insee,
         "id_temps": horizon.id_temps,
         "id_culture": culture.id_culture,
         "id_modele": 1,  # TODO
     }
+
+    if current_user.is_authenticated:
+        criteres["identifiant"] = current_user.id
+    else:
+        criteres["id_session"] = SessionFlask.getSessionID()
         
     try:    
         indicateur = session.query(Fact_indicateur).filter_by(**criteres).first()
@@ -81,13 +86,6 @@ def resultat():
             session.commit()
             session.close()
             
-        # else:
-        #     flash(
-        #         "<strong>Vous avez déjà réalisé cette recherche ! </strong>Vous avez été redirigé vers votre historique",
-        #         "warning",
-        #     )
-        #     return redirect(f"/projection/historique#fact_indicateur_{indicateur.id_indicateur}")
-            
     except Exception as e:
         return render_template("error.html", erreur=str(e))
     
@@ -105,7 +103,11 @@ def resultat():
 def historique():
     session = Session()
     
-    liste_fact_indicateur = session.query(Fact_indicateur).where(Fact_indicateur.id_session == SessionFlask.getSessionID()).all()
+    if current_user.is_authenticated:
+        liste_fact_indicateur = session.query(Fact_indicateur).where(Fact_indicateur.identifiant == current_user.id).all()
+    else:
+        liste_fact_indicateur = session.query(Fact_indicateur).where(Fact_indicateur.id_session == SessionFlask.getSessionID()).all()
+    
     liste_communes = session.query(Dim_commune.code_insee, Dim_commune.nom_commune).all()
     liste_horizon = session.query(Dim_temps.id_temps, Dim_temps.annee_horizon).all()
     liste_culture = session.query(Dim_culture.id_culture, Dim_culture.nom_culture).all()
@@ -124,7 +126,10 @@ def historique():
 def clear():
     session = Session()
     
-    session.query(Fact_indicateur).where(Fact_indicateur.id_session == SessionFlask.getSessionID()).delete()
+    if current_user.is_authenticated:
+        session.query(Fact_indicateur).where(Fact_indicateur.identifiant == current_user.id).delete()
+    else:
+        session.query(Fact_indicateur).where(Fact_indicateur.id_session == SessionFlask.getSessionID()).delete()
     session.commit()
     session.close()
     

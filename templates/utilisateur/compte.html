@@ -8,7 +8,11 @@
     <section>
         <a href="{{ url_for('utilisateur.deconnexionUtilisateur') }}">Se déconnecter</a>
         <a href="{{ url_for('utilisateur.deconnexionUtilisateur') }}">Changer mon mdp</a>
-        <a href="{{ url_for('utilisateur.suppressionUtilisateur') }}">Supprimer mon compte</a>
+        <form method="post" action="{{ url_for('utilisateur.suppressionUtilisateur') }}">
+            <label for="mdp">Mot de passe :</label>
+            <input name="mdp" type="password" placeholder="*****" required>
+            <button type="submit">Supprimer mon compte</button>
+        </form>
     </section>
 </div>
 {% endblock %}

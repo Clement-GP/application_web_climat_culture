@@ -1,9 +1,9 @@
 from flask import render_template, Blueprint, request, flash
-from flask_login import login_required, logout_user
+from flask_login import login_required, logout_user, current_user
 from utils.utilisateurConnecte import UtilisateurConnecte
 from utils.motDePasse import MotDePasse
 from models.db import Session
-from models.dimension import Utilisateur as DBUtilisateur
+from models.dimension import Utilisateur as DBUtilisateur, Fact_indicateur
 
 utilisateur_bp = Blueprint('utilisateur', __name__)
 
@@ -13,8 +13,8 @@ def formulaireConnexion():
 
 @utilisateur_bp.route("/utilisateur/connexionUtilisateur", methods=["POST"])
 def connexionUtilisateur():
-    identifiant = request.form["Identifiant"]
-    mdp = request.form["mdp"]
+    identifiant = request.form.get("Identifiant")
+    mdp = request.form.get("mdp")
     
     try:
         if identifiant is None or mdp is None:
@@ -46,9 +46,9 @@ def formulaireUtilisateur():
 
 @utilisateur_bp.route("/utilisateur/creationUtilisateur", methods=["POST"])
 def creationUtilisateur():
-    identifiant = request.form["Identifiant"]
-    mdp1 = request.form["mdp1"]
-    mdp2 = request.form["mdp2"]
+    identifiant = request.form.get("Identifiant")
+    mdp1 = request.form.get("mdp1")
+    mdp2 = request.form.get("mdp2")
     
     try:
     
@@ -76,9 +76,34 @@ def creationUtilisateur():
     
     return render_template("utilisateur/formulaireConnexion.html")
 
-@utilisateur_bp.route("/utilisateur/suppressionUtilisateur") #TODO
+@utilisateur_bp.route("/utilisateur/suppressionUtilisateur", methods=["POST"])
 @login_required
 def suppressionUtilisateur():
+    
+    try:
+        
+        mdp = request.form.get("mdp")
+        
+        if mdp is None:
+            raise Exception("Les arguments sont incorrect")
+        
+        session = Session()
+        
+        utilisateur = session.query(DBUtilisateur).filter(DBUtilisateur.identifiant == current_user.id).first()
+        
+        if utilisateur is None or not MotDePasse.verifier(mdp, str(utilisateur.mdp)):
+            flash("Mot de passe incorrecte", "warning")
+            return render_template("utilisateur/compte.html")
+        
+        session.query(Fact_indicateur).where(Fact_indicateur.identifiant == current_user.id).delete()
+        session.query(DBUtilisateur).where(DBUtilisateur.identifiant == current_user.id).delete()
+        session.commit()
+        
+        session.close()
+        
+    except Exception as e:
+        return render_template("error.html", erreur=str(e))
+    
     return render_template("accueil.html")
 
 @utilisateur_bp.route("/utilisateur/compte")
