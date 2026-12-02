@@ -81,12 +81,12 @@ def resultat():
             session.commit()
             session.close()
             
-        else:
-            flash(
-                "<strong>Vous avez déjà réalisé cette recherche ! </strong>Vous avez été redirigé vers votre historique",
-                "warning",
-            )
-            return redirect(f"/projection/historique#fact_indicateur_{indicateur.id_indicateur}")
+        # else:
+        #     flash(
+        #         "<strong>Vous avez déjà réalisé cette recherche ! </strong>Vous avez été redirigé vers votre historique",
+        #         "warning",
+        #     )
+        #     return redirect(f"/projection/historique#fact_indicateur_{indicateur.id_indicateur}")
             
     except Exception as e:
         print(e)
