@@ -1,14 +1,19 @@
 from flask import Flask
+from utils.utilisateurConnecte import login_manager
 from controllers.accueil import accueil_bp
 from controllers.projection import projection_bp
+from controllers.utilisateur import utilisateur_bp
 from config import Config
 
 app = Flask(__name__)
 app.secret_key = Config.get_secret_key()
 
+login_manager.init_app(app)
+login_manager.login_view = "accueil.index" #TODO
 
 app.register_blueprint(accueil_bp)
 app.register_blueprint(projection_bp)
+app.register_blueprint(utilisateur_bp)
     
 if __name__ == "__main__":
     app.run(host='127.0.0.1', port=5000, debug=True)
