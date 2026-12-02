@@ -1,4 +1,4 @@
-from flask import render_template, Blueprint, request, flash
+from flask import render_template, Blueprint, request, flash, redirect
 from flask_login import login_required, logout_user, current_user
 from utils.utilisateurConnecte import UtilisateurConnecte
 from utils.motDePasse import MotDePasse
@@ -30,7 +30,7 @@ def connexionUtilisateur():
     except Exception as e:
             return render_template("error.html", erreur=str(e))
     
-    return render_template("accueil.html")
+    return redirect("/")
 
 @utilisateur_bp.route("/utilisateur/deconnexionUtilisateur")
 @login_required
@@ -38,7 +38,7 @@ def deconnexionUtilisateur():
     logout_user()
     flash("Vous avez été déconnécté", "success")
     
-    return render_template("accueil.html")
+    return redirect("/")
 
 @utilisateur_bp.route("/utilisateur/formulaireUtilisateur")
 def formulaireUtilisateur():
@@ -104,7 +104,7 @@ def suppressionUtilisateur():
     except Exception as e:
         return render_template("error.html", erreur=str(e))
     
-    return render_template("accueil.html")
+    return redirect("/")
 
 @utilisateur_bp.route("/utilisateur/compte")
 @login_required

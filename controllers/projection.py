@@ -25,7 +25,7 @@ def projection():
     
     session.close()
     
-    return render_template("projection.html", 
+    return render_template("projection/projection.html", 
                            liste_communes=liste_communes, 
                            liste_cultures=liste_cultures,
                            liste_horizons=liste_horizons)
@@ -89,7 +89,7 @@ def resultat():
     except Exception as e:
         return render_template("error.html", erreur=str(e))
     
-    return render_template("resultat.html",
+    return render_template("projection/resultat.html",
                            commune=commune,
                            culture=culture,
                            horizon=horizon,
@@ -115,7 +115,7 @@ def historique():
     
     session.close()
     
-    return render_template("historique.html",
+    return render_template("projection/historique.html",
                            liste_fact_indicateur=liste_fact_indicateur,
                            liste_communes=liste_communes,
                            liste_horizon=liste_horizon,
