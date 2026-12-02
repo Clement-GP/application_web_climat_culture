@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block titre %}Page d'accueil{% endblock %}
+
+{% block contenu %}
+<div class="container">
+    <h1>Votre compte :</h1>
+    <section>
+        <a href="{{ url_for('utilisateur.deconnexionUtilisateur') }}">Se déconnecter</a>
+        <a href="{{ url_for('utilisateur.deconnexionUtilisateur') }}">Changer mon mdp</a>
+        <a href="{{ url_for('utilisateur.suppressionUtilisateur') }}">Supprimer mon compte</a>
+    </section>
+</div>
+{% endblock %}

@@ -5,15 +5,16 @@
 {% block contenu %}
 <div class="container">
     <h2>Créer votre utilisateur</h2>
+    <p>Déjà un compte ? <a href="{{ url_for('utilisateur.formulaireConnexion') }}">Connectez vous</a></p>
 </div>
-<form method="post", action="{{ url_for('Utilisateur.connexionUtilisateur') }}">
+<form method="post", action="{{ url_for('utilisateur.creationUtilisateur') }}">
     <label for="Identifiant">Identifiant :</label>
-    <input type="text" name="Identifiant">
+    <input type="text" name="Identifiant" placeholder="identifiant" required>
     
     <label for="mdp1">Mot de passe :</label>
-    <input type="password" name="mdp1">
+    <input type="password" name="mdp1" placeholder="*****" required>
     <label for="mdp2">Confirmer mot de passe :</label>
-    <input type="password" name="mdp2">
+    <input type="password" name="mdp2" placeholder="*****" required>
     <span id="erreur-mdp" style="color: red;"></span>
 
     <button type="submit">Valider</button>

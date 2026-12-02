@@ -9,7 +9,7 @@ app = Flask(__name__)
 app.secret_key = Config.get_secret_key()
 
 login_manager.init_app(app)
-login_manager.login_view = "accueil.index" #TODO
+login_manager.login_view = "utilisateur.formulaireUtilisateur"  # type: ignore
 
 app.register_blueprint(accueil_bp)
 app.register_blueprint(projection_bp)

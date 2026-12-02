@@ -31,12 +31,21 @@
                             <a class="nav-link" href="{{ url_for('projection.historique') }}">historique</a>
                         </li>
                         <li class="nav-item">
-                            <a class="btn btn-connexion" href="#">
+                            {% if current_user.is_authenticated %}
+                            <a class="btn btn-connexion" href="{{ url_for('utilisateur.compte') }}">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" fill="currentColor" class="bi bi-person-fill nav-bar-icon" viewBox="0 0 16 16">
+                                    <path d="M3 14s-1 0-1-1 1-4 6-4 6 3 6 4-1 1-1 1zm5-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6"/>
+                                </svg>
+                                Mon compte
+                            </a>
+                            {% else %}
+                            <a class="btn btn-connexion" href="{{ url_for('utilisateur.formulaireConnexion') }}">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" fill="currentColor" class="bi bi-person-fill nav-bar-icon" viewBox="0 0 16 16">
                                     <path d="M3 14s-1 0-1-1 1-4 6-4 6 3 6 4-1 1-1 1zm5-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6"/>
                                 </svg>
                                 Se connecter
                             </a>
+                            {% endif %}
                         </li>
                     </ul>
                 </div>
@@ -55,7 +64,7 @@
                 {% endfor %}
             {% endif %}
             {% endwith %}
-            
+
             {% block contenu %}{% endblock %}
         </main>
 

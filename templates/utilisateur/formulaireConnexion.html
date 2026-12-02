@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block titre %}Page d'accueil{% endblock %}
+
+{% block contenu %}
+<div class="container">
+    <h2>Connectez vous à votre compte</h2>
+    <p>Pas de compte ? <a href="{{ url_for('utilisateur.formulaireUtilisateur') }}">Créez en un</a></p>
+</div>
+<form method="post", action="{{ url_for('utilisateur.connexionUtilisateur') }}">
+    <label for="Identifiant">Identifiant :</label>
+    <input type="text" name="Identifiant" placeholder="identifiant" required>
+    
+    <label for="mdp">Mot de passe :</label>
+    <input type="password" name="mdp" placeholder="*****" required>
+
+    <button type="submit">Valider</button>
+</form>  
+{% endblock %}
