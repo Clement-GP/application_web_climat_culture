@@ -425,3 +425,27 @@ h1 {
     color: #636363;
     margin-bottom: 5%;
 }
+
+
+/*==============================================*/
+/*=============== Message Flash ================*/
+/*==============================================*/
+.message-flash {
+    position: relative;
+    padding: 20px 50px 20px 15px;
+    max-width: 700px;
+    margin: 10px auto;
+}
+
+.message-flash .btn-close {
+    position: absolute;
+    top: 50%;
+    right: 12px;
+    transform: translateY(-50%);
+
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    background-size: 12px 12px;
+    opacity: 1;
+}

@@ -1,4 +1,4 @@
-from flask import render_template, Blueprint, request, redirect
+from flask import render_template, Blueprint, request, redirect, flash
 from models.db import Session
 from models.dimension import Dim_commune, Dim_culture, Dim_temps, Dim_modele, Fact_indicateur
 from services.openMeteoAPI import OpenMeteoClient
@@ -80,6 +80,13 @@ def resultat():
             session.add(indicateur)
             session.commit()
             session.close()
+            
+        else:
+            flash(
+                "<strong>Vous avez déjà réalisé cette recherche ! </strong>Vous avez été redirigé vers votre historique",
+                "warning",
+            )
+            return redirect(f"/projection/historique#fact_indicateur_{indicateur.id_indicateur}")
             
     except Exception as e:
         print(e)
