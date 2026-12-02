@@ -38,7 +38,10 @@
                             <li><strong>GDD :</strong> {{ fact_indicateur.gdd | round(2) }}</li>
                             <li><strong>Stress thermique :</strong> {{ fact_indicateur.nb_jours_stress_thermique }} jour(s)</li>
                             <li><strong>Bilan hydrique :</strong> {{ fact_indicateur.bilan_hydrique | round(2) }}</li>
-                            <li><strong>Verdict :</strong> {{ fact_indicateur.verdict }}</li>
+                            <li>
+                                <strong>Verdict :</strong> {{ fact_indicateur.verdict }}
+                                <a href="{{ url_for('projection.resultat', commune=fact_indicateur.code_insee, culture=cultures_map.get(fact_indicateur.id_culture, fact_indicateur.id_culture), horizon=fact_indicateur.id_temps) }}">Réaliser à nouveau la recherche</a>
+                            </li>
                         </ul>
                     </details>
                 </section>

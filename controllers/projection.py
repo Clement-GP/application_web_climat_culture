@@ -35,40 +35,39 @@ def resultat():
     commune_insee = request.args.get("commune")
     culture_nom = request.args.get("culture")
     horizon_id = request.args.get("horizon")
-      
-    try:
             
-        session = Session()
-        commune:Dim_commune = session.query(Dim_commune).where(Dim_commune.code_insee == commune_insee).first()
-        culture:Dim_culture = session.query(Dim_culture).where(Dim_culture.nom_culture == culture_nom).first()
-        horizon:Dim_temps = session.query(Dim_temps).where(Dim_temps.id_temps == horizon_id).first()
-                
-        if (commune is None or culture is None or horizon is None):
-            raise Exception("Les paramètres renseignés sont incorrects")
-                
-        criteres = {
-            "id_session": SessionFlask.getSessionID(),
-            "code_insee": commune.code_insee,
-            "id_temps": horizon.id_temps,
-            "id_culture": culture.id_culture,
-            "id_modele": 1,  # TODO
-        }
+    session = Session()
+    commune:Dim_commune = session.query(Dim_commune).where(Dim_commune.code_insee == commune_insee).first()
+    culture:Dim_culture = session.query(Dim_culture).where(Dim_culture.nom_culture == culture_nom).first()
+    horizon:Dim_temps = session.query(Dim_temps).where(Dim_temps.id_temps == horizon_id).first()
+            
+    if (commune is None or culture is None or horizon is None):
+        raise Exception("Les paramètres renseignés sont incorrects")
         
+    resultats_passe = clientAPI.recuperer_tmin(commune.latitude, commune.longitude, "2011-01-01", "2020-12-31") # type: ignore
+    resultats = clientAPI.recuperer_tmin(commune.latitude, commune.longitude, str(horizon.date_debut), str(horizon.date_fin)) # type: ignore
+
+    jours_de_gel = sum(1 for x in resultats["t_min"] if float(x) <= culture.seuil_gel_c)
+
+    if jours_de_gel >= 5:
+        statut_culture = "non_viable"
+    elif jours_de_gel >= 2:
+        statut_culture = "menacee"
+    else:
+        statut_culture = "viable"
+        
+    criteres = {
+        "id_session": SessionFlask.getSessionID(),
+        "code_insee": commune.code_insee,
+        "id_temps": horizon.id_temps,
+        "id_culture": culture.id_culture,
+        "id_modele": 1,  # TODO
+    }
+        
+    try:    
         indicateur = session.query(Fact_indicateur).filter_by(**criteres).first()
         
         if indicateur is None:
-                
-            resultats_passe = clientAPI.recuperer_tmin(commune.latitude, commune.longitude, "2011-01-01", "2020-12-31") # type: ignore
-            resultats = clientAPI.recuperer_tmin(commune.latitude, commune.longitude, str(horizon.date_debut), str(horizon.date_fin)) # type: ignore
-        
-            jours_de_gel = sum(1 for x in resultats["t_min"] if float(x) <= culture.seuil_gel_c)
-        
-            if jours_de_gel >= 5:
-                statut_culture = "non_viable"
-            elif jours_de_gel >= 2:
-                statut_culture = "menacee"
-            else:
-                statut_culture = "viable"
             
             indicateur = Fact_indicateur(
                 **criteres,
@@ -81,9 +80,6 @@ def resultat():
             session.add(indicateur)
             session.commit()
             session.close()
-            
-        else:
-            return redirect(f"/projection/historique#fact_indicateur_{indicateur.id_indicateur}")
             
     except Exception as e:
         print(e)
