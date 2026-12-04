@@ -1,7 +1,7 @@
 from flask_login import LoginManager, UserMixin, login_user, current_user
 from models.db import Session
 from models.dimension import Utilisateur as DBUtilisateur
-from utils.motDePasse import MotDePasse
+from utils.MotDePasse import MotDePasse
 
 login_manager = LoginManager()
 

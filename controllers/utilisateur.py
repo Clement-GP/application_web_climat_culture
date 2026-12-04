@@ -1,7 +1,7 @@
 from flask import render_template, Blueprint, request, flash, redirect
 from flask_login import login_required, logout_user, current_user
 from utils.utilisateurConnecte import UtilisateurConnecte
-from utils.motDePasse import MotDePasse
+from utils.MotDePasse import MotDePasse
 from models.db import Session
 from models.dimension import Utilisateur as DBUtilisateur, Fact_indicateur
 
