@@ -18,7 +18,7 @@ def connexionUtilisateur():
     
     try:
         if identifiant is None or mdp is None:
-            raise Exception("Les paramètres renseignés sont incorrect")
+            raise Exception("Les paramètres renseignés sont incorrects")
     
         
         if not UtilisateurConnecte.connexion(identifiant, mdp):
@@ -36,7 +36,7 @@ def connexionUtilisateur():
 @login_required
 def deconnexionUtilisateur():
     logout_user()
-    flash("Vous avez été déconnécté", "success")
+    flash("Vous avez été déconnecté", "success")
     
     return redirect("/")
 
@@ -53,7 +53,7 @@ def creationUtilisateur():
     try:
     
         if identifiant is None or mdp1 is None or mdp1 != mdp2:
-            raise Exception("Les paramètres renseignés sont incorrect")
+            raise Exception("Les paramètres renseignés sont incorrects")
         
         session = Session()
         
@@ -85,14 +85,14 @@ def suppressionUtilisateur():
         mdp = request.form.get("mdp")
         
         if mdp is None:
-            raise Exception("Les arguments sont incorrect")
+            raise Exception("Les arguments sont incorrects")
         
         session = Session()
         
         utilisateur = session.query(DBUtilisateur).filter(DBUtilisateur.identifiant == current_user.id).first()
         
         if utilisateur is None or not MotDePasse.verifier(mdp, str(utilisateur.mdp)):
-            flash("Mot de passe incorrecte", "warning")
+            flash("Mot de passe incorrect", "warning")
             return render_template("utilisateur/compte.html")
         
         session.query(Fact_indicateur).where(Fact_indicateur.identifiant == current_user.id).delete()
