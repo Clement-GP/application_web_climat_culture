@@ -70,6 +70,15 @@
                     <canvas id="chart-evolution"></canvas>
                 </div>
             </section>
+
+            <section class="projection-card projection-graphique-card">
+                <h3 class="projection-graphique-titre">
+                    Moyenne annuelle des jours de stress thermique (Référence vs {{ horizon.date_debut }} -> {{ horizon.date_fin }})
+                </h3>
+                <div class="projection-canvas-wrapper">
+                    <canvas id="chart-stress-comparaison"></canvas>
+                </div>
+            </section>
         </div>
         <section class="projection-card projection-statut-card">
             <a href="{{ url_for('projection.projection') }}">Réaliser une nouvelle recherche</a>
@@ -347,9 +356,87 @@
             });
         }
 
+        const moyenneStressPasse = {{ moyenne_stress_passe | default(0) | tojson }};
+        const moyenneStressFutur = {{ moyenne_stress_horizon | default(0) | tojson }};
+        const libelleHorizonFutur = {{ ((horizon.date_debut|string)[:4] ~ " - " ~ (horizon.date_fin|string)[:4]) | tojson }};
+
+        function creerGraphiqueComparaisonStress(canvasId, moyPasse, moyFutur, labelFutur) {
+            const canvas = document.getElementById(canvasId);
+            if (!canvas || typeof Chart === "undefined") return;
+
+            new Chart(canvas, {
+                type: "bar",
+                data: {
+                    labels: ["Référence (2010 - 2020)", `Horizon (${labelFutur})`],
+                    datasets: [
+                        {
+                            label: "Moyenne annuelle (jours/an)",
+                            data: [moyPasse, moyFutur],
+                            backgroundColor: [
+                                "rgba(59, 130, 246, 0.8)",  // Bleu pour le passé
+                                "rgba(236, 164, 84, 0.85)"  // Orange pour l'horizon choisi
+                            ],
+                            borderColor: [
+                                "#2563EB",
+                                "#D97706"
+                            ],
+                            borderWidth: 1.5,
+                            borderRadius: 6,
+                            maxBarThickness: 90
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function (ctx) {
+                                    return `${ctx.parsed.y} jour(s) / an en moyenne`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                display: false
+                            },
+                            ticks: {
+                                color: "#000000",
+                                font: {
+                                    weight: "bold"
+                                }
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            suggestedMax: 5,
+                            title: {
+                                display: true,
+                                text: "Moyenne (jours / an)",
+                                color: "#000000"
+                            },
+                            ticks: {
+                                color: "#000000",
+                                callback: function (value) {
+                                    return `${value}`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
         document.addEventListener("DOMContentLoaded", function () {
             creerGraphiqueEvolution("chart-evolution-passe", donneesTempPasse, seuilGelC, "#3B82F6");
             creerGraphiqueEvolution("chart-evolution", donneesTemp, seuilGelC);
+            creerGraphiqueComparaisonStress("chart-stress-comparaison", moyenneStressPasse, moyenneStressFutur, libelleHorizonFutur);
         });
     </script>
 {% endblock %}
