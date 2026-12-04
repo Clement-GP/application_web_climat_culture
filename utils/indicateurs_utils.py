@@ -1,3 +1,8 @@
+"""
+Module utilitaire pour le calcul des indicateurs climatiques.
+Ce module contient des fonctions utilitaires pour calculer des indicateurs climatiques à partir de données
+"""
+
 def calculer_moyenne_stress_annuel(donnees_tmax, seuil_stress):
     if not donnees_tmax or "date" not in donnees_tmax or "t_max" not in donnees_tmax:
         return 0
