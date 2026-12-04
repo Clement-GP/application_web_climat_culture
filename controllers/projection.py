@@ -4,6 +4,7 @@ from models.dimension import Dim_commune, Dim_culture, Dim_temps, Dim_modele, Fa
 from services.openMeteoAPI import OpenMeteoClient
 from services.cachedOpenMeteoAPI import CachedOpenMeteoClient
 from utils.sessionFlask import SessionFlask
+from utils.indicateurs_utils import calculer_moyenne_stress_annuel
 
 
 projection_bp = Blueprint('projection', __name__)
@@ -55,10 +56,18 @@ def resultat():
         
         if indicateur is None:
                 
-            resultats_passe = clientAPI.recuperer_tmin(commune.latitude, commune.longitude, "2011-01-01", "2020-12-31") # type: ignore
-            resultats = clientAPI.recuperer_tmin(commune.latitude, commune.longitude, str(horizon.date_debut), str(horizon.date_fin)) # type: ignore
+            resultats_tmin_passe = clientAPI.recuperer_tmin(commune.latitude, commune.longitude, "2011-01-01", "2020-12-31") # type: ignore
+            resultats_tmin = clientAPI.recuperer_tmin(commune.latitude, commune.longitude, str(horizon.date_debut), str(horizon.date_fin)) # type: ignore
+
+            resultats_tmax_passe = clientAPI.recuperer_tmax(commune.latitude, commune.longitude, "2010-01-01", "2020-12-31")
+            resultats_tmax = clientAPI.recuperer_tmax(commune.latitude, commune.longitude, str(horizon.date_debut), str(horizon.date_fin))
         
-            jours_de_gel = sum(1 for x in resultats["t_min"] if float(x) <= culture.seuil_gel_c)
+            jours_de_gel = sum(1 for x in resultats_tmin["t_min"] if float(x) <= culture.seuil_gel_c)
+
+            moyenne_stress_passe = calculer_moyenne_stress_annuel(resultats_tmax_passe, culture.seuil_stress_thermique_c)
+            moyenne_stress_horizon = calculer_moyenne_stress_annuel(resultats_tmax, culture.seuil_stress_thermique_c)
+
+            jours_stress_thermique = sum(1 for x in resultats_tmax["t_max"] if x is not None and float(x) >= culture.seuil_stress_thermique_c)
         
             if jours_de_gel >= 5:
                 statut_culture = "non_viable"
@@ -71,7 +80,7 @@ def resultat():
                 **criteres,
                 nb_jours_gel=jours_de_gel,
                 gdd=0,  # TODO
-                nb_jours_stress_thermique=0,  # TODO
+                nb_jours_stress_thermique=jours_stress_thermique,
                 bilan_hydrique=0,  # TODO
                 verdict=statut_culture,
             )
@@ -97,9 +106,12 @@ def resultat():
                            temp_gel=culture.seuil_gel_c,
                            jours_de_gel=jours_de_gel,
                            statut_culture=statut_culture,
-                           resultats=resultats,
-                           resultats_passe=resultats_passe)
-    
+                           resultats=resultats_tmin,
+                           resultats_passe=resultats_tmin_passe,
+                           jours_stress_thermique=jours_stress_thermique,
+                           moyenne_stress_passe=moyenne_stress_passe,
+                           moyenne_stress_horizon=moyenne_stress_horizon)
+
 @projection_bp.route("/projection/historique")
 def historique():
     session = Session()
