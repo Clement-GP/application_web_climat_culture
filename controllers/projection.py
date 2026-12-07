@@ -4,7 +4,7 @@ from models.dimension import Dim_commune, Dim_culture, Dim_temps, Dim_modele, Fa
 from services.openMeteoAPI import OpenMeteoClient
 from services.cachedOpenMeteoAPI import CachedOpenMeteoClient
 from utils.sessionFlask import SessionFlask
-from utils.indicateurs_utils import calculer_moyenne_stress_annuel
+from models.indicateurs_utils import calculer_moyenne_stress_annuel
 
 
 projection_bp = Blueprint('projection', __name__)
