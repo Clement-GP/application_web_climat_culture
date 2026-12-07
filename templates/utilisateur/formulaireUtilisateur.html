@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block titre %}Créer un compte{% endblock %}
+
+{% block contenu %}
+<div class="container">
+    <h2>Créer votre utilisateur</h2>
+    <p>Déjà un compte ? <a href="{{ url_for('utilisateur.formulaireConnexion') }}">Connectez vous</a></p>
+</div>
+<form method="post", action="{{ url_for('utilisateur.creationUtilisateur') }}">
+    <label for="Identifiant">Identifiant :</label>
+    <input type="text" name="Identifiant" placeholder="identifiant" required>
+    
+    <label for="mdp1">Mot de passe :</label>
+    <input type="password" name="mdp1" placeholder="*****" required>
+    <label for="mdp2">Confirmer mot de passe :</label>
+    <input type="password" name="mdp2" placeholder="*****" required>
+    <span id="erreur-mdp" style="color: red;"></span>
+
+    <button type="submit">Valider</button>
+</form>
+<script>
+    const form = document.getElementById("form-inscription");
+    const mdp1 = document.getElementById("mdp1");
+    const mdp2 = document.getElementById("mdp2");
+    const erreur = document.getElementById("erreur-mdp");
+
+    function verifierMdp() {
+        if (mdp2.value !== "" && mdp1.value !== mdp2.value) {
+            mdp2.setCustomValidity("Les mots de passe ne correspondent pas.");
+            erreur.textContent = "Les mots de passe ne correspondent pas.";
+        } else {
+            mdp2.setCustomValidity("");
+            erreur.textContent = "";
+        }
+    }
+
+    mdp1.addEventListener("input", verifierMdp);
+    mdp2.addEventListener("input", verifierMdp);
+
+    form.addEventListener("submit", (e) => {
+        if (mdp1.value !== mdp2.value) {
+            e.preventDefault();
+            verifierMdp();
+            mdp2.focus();
+        }
+    });
+</script>   
+{% endblock %}

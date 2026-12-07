@@ -1,24 +1,12 @@
 {% extends "base.html" %}
 
-{% block titre %}resultat{% endblock %}
+{% block titre %}Historique{% endblock %}
 
 {% block contenu %}
-<!-- Message Flash -->
-{% with messages = get_flashed_messages(with_categories=true) %}
-  {% if messages %}
-    {% for category, message in messages %}
-      <div class="alert alert-{{ category }} alert-dismissible fade show message-flash" role="alert">
-        {{ message | safe }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-      </div>
-    {% endfor %}
-  {% endif %}
-{% endwith %}
-
 <div class="container projection-page">
     <section class="projection-card projection-statut-card">
         <div class="historique-header">
-            <h1 class="historique-titre">Historique des recherches déjà réalisées</h1>
+            <h1 class="historique-titre">Historique des recherches déjà réalisées - {% if current_user.is_authenticated %} {{current_user.id}} {% else %} Invité(e) {% endif %}</h1>
             <a href="{{ url_for('projection.clear') }}" class="btn-supprimer-donnees">
                 <svg class="btn-supprimer-icone" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <polyline points="3 6 5 6 21 6"></polyline>
@@ -50,7 +38,10 @@
                             <li><strong>GDD :</strong> {{ fact_indicateur.gdd | round(2) }}</li>
                             <li><strong>Stress thermique :</strong> {{ fact_indicateur.nb_jours_stress_thermique }} jour(s)</li>
                             <li><strong>Bilan hydrique :</strong> {{ fact_indicateur.bilan_hydrique | round(2) }}</li>
-                            <li><strong>Verdict :</strong> {{ fact_indicateur.verdict }}</li>
+                            <li>
+                                <strong>Verdict :</strong> {{ fact_indicateur.verdict }}
+                                <a href="{{ url_for('projection.resultat', commune=fact_indicateur.code_insee, culture=cultures_map.get(fact_indicateur.id_culture, fact_indicateur.id_culture), horizon=fact_indicateur.id_temps) }}">Réaliser à nouveau la recherche</a>
+                            </li>
                         </ul>
                     </details>
                 </section>
@@ -59,7 +50,7 @@
             <section class="projection-card projection-statut-card">
                 <p>Vous avez effectuer aucune recherche <a href="{{ url_for('projection.projection') }}">Rechercher</a></p>
             </section>
-        {% endif %}
+        {% endif %} 
     </div>
 </div>
 <script>

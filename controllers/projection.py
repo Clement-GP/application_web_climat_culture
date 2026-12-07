@@ -1,4 +1,5 @@
-from flask import render_template, Blueprint, request, redirect, flash
+from flask import render_template, Blueprint, request, redirect
+from flask_login import current_user
 from models.db import Session
 from models.dimension import Dim_commune, Dim_culture, Dim_temps, Dim_modele, Fact_indicateur
 from services.openMeteoAPI import OpenMeteoClient
@@ -24,7 +25,7 @@ def projection():
     
     session.close()
     
-    return render_template("projection.html", 
+    return render_template("projection/projection.html", 
                            liste_communes=liste_communes, 
                            liste_cultures=liste_cultures,
                            liste_horizons=liste_horizons)
@@ -35,37 +36,43 @@ def resultat():
     commune_insee = request.args.get("commune")
     culture_nom = request.args.get("culture")
     horizon_id = request.args.get("horizon")
-      
-    try:
             
-        session = Session()
-        commune:Dim_commune = session.query(Dim_commune).where(Dim_commune.code_insee == commune_insee).first()
-        culture:Dim_culture = session.query(Dim_culture).where(Dim_culture.nom_culture == culture_nom).first()
-        horizon:Dim_temps = session.query(Dim_temps).where(Dim_temps.id_temps == horizon_id).first()
-                
-        criteres = {
-            "id_session": SessionFlask.getSessionID(),
-            "code_insee": commune.code_insee,
-            "id_temps": horizon.id_temps,
-            "id_culture": culture.id_culture,
-            "id_modele": 1,  # TODO
-        }
+    session = Session()
+    commune:Dim_commune = session.query(Dim_commune).where(Dim_commune.code_insee == commune_insee).first()
+    culture:Dim_culture = session.query(Dim_culture).where(Dim_culture.nom_culture == culture_nom).first()
+    horizon:Dim_temps = session.query(Dim_temps).where(Dim_temps.id_temps == horizon_id).first()
+            
+    if (commune is None or culture is None or horizon is None):
+        raise Exception("Les paramètres renseignés sont incorrects")
         
+    resultats_passe = clientAPI.recuperer_tmin(commune.latitude, commune.longitude, "2011-01-01", "2020-12-31") # type: ignore
+    resultats = clientAPI.recuperer_tmin(commune.latitude, commune.longitude, str(horizon.date_debut), str(horizon.date_fin)) # type: ignore
+
+    jours_de_gel = sum(1 for x in resultats["t_min"] if float(x) <= culture.seuil_gel_c)
+
+    if jours_de_gel >= 5:
+        statut_culture = "non_viable"
+    elif jours_de_gel >= 2:
+        statut_culture = "menacee"
+    else:
+        statut_culture = "viable"
+        
+    criteres = {
+        "code_insee": commune.code_insee,
+        "id_temps": horizon.id_temps,
+        "id_culture": culture.id_culture,
+        "id_modele": 1,  # TODO
+    }
+
+    if current_user.is_authenticated:
+        criteres["identifiant"] = current_user.id
+    else:
+        criteres["id_session"] = SessionFlask.getSessionID()
+        
+    try:    
         indicateur = session.query(Fact_indicateur).filter_by(**criteres).first()
         
         if indicateur is None:
-                
-            resultats_passe = clientAPI.recuperer_tmin(commune.latitude, commune.longitude, "2011-01-01", "2020-12-31") # type: ignore
-            resultats = clientAPI.recuperer_tmin(commune.latitude, commune.longitude, str(horizon.date_debut), str(horizon.date_fin)) # type: ignore
-        
-            jours_de_gel = sum(1 for x in resultats["t_min"] if float(x) <= culture.seuil_gel_c)
-        
-            if jours_de_gel >= 5:
-                statut_culture = "non_viable"
-            elif jours_de_gel >= 2:
-                statut_culture = "menacee"
-            else:
-                statut_culture = "viable"
             
             indicateur = Fact_indicateur(
                 **criteres,
@@ -79,18 +86,10 @@ def resultat():
             session.commit()
             session.close()
             
-        else:
-            flash(
-                "<strong>Vous avez déjà réalisé cette recherche ! </strong>Vous avez été redirigé vers votre historique",
-                "warning",
-            )
-            return redirect(f"/projection/historique#fact_indicateur_{indicateur.id_indicateur}")
-            
     except Exception as e:
-        print(e)
         return render_template("error.html", erreur=str(e))
     
-    return render_template("resultat.html",
+    return render_template("projection/resultat.html",
                            commune=commune,
                            culture=culture,
                            horizon=horizon,
@@ -104,7 +103,11 @@ def resultat():
 def historique():
     session = Session()
     
-    liste_fact_indicateur = session.query(Fact_indicateur).where(Fact_indicateur.id_session == SessionFlask.getSessionID()).all()
+    if current_user.is_authenticated:
+        liste_fact_indicateur = session.query(Fact_indicateur).where(Fact_indicateur.identifiant == current_user.id).all()
+    else:
+        liste_fact_indicateur = session.query(Fact_indicateur).where(Fact_indicateur.id_session == SessionFlask.getSessionID()).all()
+    
     liste_communes = session.query(Dim_commune.code_insee, Dim_commune.nom_commune).all()
     liste_horizon = session.query(Dim_temps.id_temps, Dim_temps.annee_horizon).all()
     liste_culture = session.query(Dim_culture.id_culture, Dim_culture.nom_culture).all()
@@ -112,7 +115,7 @@ def historique():
     
     session.close()
     
-    return render_template("historique.html",
+    return render_template("projection/historique.html",
                            liste_fact_indicateur=liste_fact_indicateur,
                            liste_communes=liste_communes,
                            liste_horizon=liste_horizon,
@@ -123,7 +126,10 @@ def historique():
 def clear():
     session = Session()
     
-    session.query(Fact_indicateur).where(Fact_indicateur.id_session == SessionFlask.getSessionID()).delete()
+    if current_user.is_authenticated:
+        session.query(Fact_indicateur).where(Fact_indicateur.identifiant == current_user.id).delete()
+    else:
+        session.query(Fact_indicateur).where(Fact_indicateur.id_session == SessionFlask.getSessionID()).delete()
     session.commit()
     session.close()
     
