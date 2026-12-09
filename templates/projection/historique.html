@@ -3,55 +3,100 @@
 {% block titre %}Historique{% endblock %}
 
 {% block contenu %}
-<div class="container projection-page">
-    <section class="projection-card projection-statut-card">
-        <div class="historique-header">
-            <h1 class="historique-titre">Historique des recherches déjà réalisées - {% if current_user.is_authenticated %} {{current_user.id}} {% else %} Invité(e) {% endif %}</h1>
-            <a href="{{ url_for('projection.clear') }}" class="btn-supprimer-donnees">
-                <svg class="btn-supprimer-icone" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <polyline points="3 6 5 6 21 6"></polyline>
-                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
-                    <path d="M10 11v6"></path>
-                    <path d="M14 11v6"></path>
-                    <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
-                </svg>
-                <span>Supprimer mes données</span>
-            </a>
+<div class="container projection-page historique-page">
+    <section class="historique-introduction">
+        <div>
+            <span class="historique-kicker">VOS PROJECTIONS</span>
+            <h1 class="historique-titre">Historique de vos recherches</h1>
+            <p class="historique-description">Retrouvez les analyses climatiques enregistrées pour votre compte.</p>
         </div>
+        <a href="{{ url_for('projection.clear') }}" class="btn-supprimer-donnees">
+            <svg class="btn-supprimer-icone" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                <path d="M10 11v6"></path>
+                <path d="M14 11v6"></path>
+                <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+            </svg>
+            <span>Supprimer mes données</span>
+        </a>
     </section>
-    <div>
-        {% if liste_fact_indicateur != [] %}
-            {% set communes_map = dict(liste_communes) %}
-            {% set horizons_map = dict(liste_horizon) %}
-            {% set cultures_map = dict(liste_culture) %}
-            {% set modeles_map = dict(liste_modele) %}
+
+    {% if liste_fact_indicateur != [] %}
+        {% set communes_map = dict(liste_communes) %}
+        {% set horizons_map = dict(liste_horizon) %}
+        {% set cultures_map = dict(liste_culture) %}
+        {% set modeles_map = dict(liste_modele) %}
+        <div class="historique-liste">
             {% for fact_indicateur in liste_fact_indicateur %}
-                <section class="projection-card projection-statut-card" id="fact_indicateur_{{fact_indicateur.id_indicateur}}">
+                <section class="historique-carte" id="fact_indicateur_{{fact_indicateur.id_indicateur}}">
                     <details>
-                        <summary>{{communes_map.get(fact_indicateur.code_insee, fact_indicateur.code_insee)}} - {{ horizons_map.get(fact_indicateur.id_temps, fact_indicateur.id_temps) }} - {{ cultures_map.get(fact_indicateur.id_culture, fact_indicateur.id_culture) }}</summary>
-                        <ul>
-                            <li><strong>Commune :</strong> {{ communes_map.get(fact_indicateur.code_insee, fact_indicateur.code_insee) }} ({{ fact_indicateur.code_insee }})</li>
-                            <li><strong>Temps (horizon) :</strong> {{ horizons_map.get(fact_indicateur.id_temps, fact_indicateur.id_temps) }}</li>
-                            <li><strong>Culture :</strong> {{ cultures_map.get(fact_indicateur.id_culture, fact_indicateur.id_culture) }}</li>
-                            <li><strong>Modèle :</strong> {{ modeles_map.get(fact_indicateur.id_modele, fact_indicateur.id_modele) }}</li>
-                            <li><strong>Jours de gel :</strong> {{ fact_indicateur.nb_jours_gel }} jour(s)</li>
-                            <li><strong>GDD :</strong> {{ fact_indicateur.gdd | round(2) }}</li>
-                            <li><strong>Stress thermique :</strong> {{ fact_indicateur.nb_jours_stress_thermique }} jour(s)</li>
-                            <li><strong>Bilan hydrique :</strong> {{ fact_indicateur.bilan_hydrique | round(2) }}</li>
-                            <li>
-                                <strong>Verdict :</strong> <span class="statut statut-{{ fact_indicateur.verdict }}">{{ fact_indicateur.verdict | replace('_', ' ') }}</span>
-                                <a class="btn btn-theme btn-sm ms-2" href="{{ url_for('projection.resultat', commune=fact_indicateur.code_insee, culture=cultures_map.get(fact_indicateur.id_culture, fact_indicateur.id_culture), horizon=fact_indicateur.id_temps) }}">Réaliser à nouveau la recherche</a>
-                            </li>
-                        </ul>
+                        <summary class="historique-summary">
+                            <span class="historique-summary-contenu">
+                                <span class="historique-summary-kicker">Projection enregistrée</span>
+                                <span class="historique-summary-titre">{{ communes_map.get(fact_indicateur.code_insee, fact_indicateur.code_insee) }}</span>
+                                <span class="historique-summary-meta">{{ horizons_map.get(fact_indicateur.id_temps, fact_indicateur.id_temps) }} <span aria-hidden="true">·</span> {{ cultures_map.get(fact_indicateur.id_culture, fact_indicateur.id_culture) }}</span>
+                            </span>
+                            <span class="historique-summary-chevron" aria-hidden="true">⌄</span>
+                        </summary>
+                        <div class="historique-details">
+                            <div class="historique-infos">
+                                <div class="historique-info">
+                                    <span class="historique-info-label">Commune</span>
+                                    <strong>{{ communes_map.get(fact_indicateur.code_insee, fact_indicateur.code_insee) }}</strong>
+                                    <span>{{ fact_indicateur.code_insee }}</span>
+                                </div>
+                                <div class="historique-info">
+                                    <span class="historique-info-label">Horizon</span>
+                                    <strong>{{ horizons_map.get(fact_indicateur.id_temps, fact_indicateur.id_temps) }}</strong>
+                                </div>
+                                <div class="historique-info">
+                                    <span class="historique-info-label">Culture</span>
+                                    <strong>{{ cultures_map.get(fact_indicateur.id_culture, fact_indicateur.id_culture) }}</strong>
+                                </div>
+                                <div class="historique-info">
+                                    <span class="historique-info-label">Modèle</span>
+                                    <strong>{{ modeles_map.get(fact_indicateur.id_modele, fact_indicateur.id_modele) }}</strong>
+                                </div>
+                                <div class="historique-info">
+                                    <span class="historique-info-label">Jours de gel</span>
+                                    <strong>{{ fact_indicateur.nb_jours_gel }}</strong>
+                                    <span>jour(s)</span>
+                                </div>
+                                <div class="historique-info">
+                                    <span class="historique-info-label">GDD</span>
+                                    <strong>{{ fact_indicateur.gdd | round(2) }}</strong>
+                                </div>
+                                <div class="historique-info">
+                                    <span class="historique-info-label">Stress thermique</span>
+                                    <strong>{{ fact_indicateur.nb_jours_stress_thermique }}</strong>
+                                    <span>jour(s)</span>
+                                </div>
+                                <div class="historique-info">
+                                    <span class="historique-info-label">Bilan hydrique</span>
+                                    <strong>{{ fact_indicateur.bilan_hydrique | round(2) }}</strong>
+                                </div>
+                            </div>
+                            <div class="historique-actions">
+                                <div class="historique-verdict">
+                                    <span class="historique-info-label">Verdict</span>
+                                    <span class="statut statut-{{ fact_indicateur.verdict }}">{{ fact_indicateur.verdict | replace('_', ' ') }}</span>
+                                </div>
+                                <a class="btn btn-theme historique-action" href="{{ url_for('projection.resultat', commune=fact_indicateur.code_insee, culture=cultures_map.get(fact_indicateur.id_culture, fact_indicateur.id_culture), horizon=fact_indicateur.id_temps) }}">Réaliser à nouveau la recherche</a>
+                            </div>
+                        </div>
                     </details>
                 </section>
             {% endfor %}
-        {% else %}
-            <section class="projection-card projection-statut-card">
-                <p>Vous avez effectuer aucune recherche <a class="btn btn-theme" href="{{ url_for('projection.projection') }}">Rechercher</a></p>
-            </section>
-        {% endif %} 
-    </div>
+        </div>
+    {% else %}
+        <section class="historique-vide">
+            <span class="historique-vide-icone" aria-hidden="true">⌁</span>
+            <h2>Aucune recherche enregistrée</h2>
+            <p>Commencez une projection pour la retrouver ici.</p>
+            <a class="btn btn-theme" href="{{ url_for('projection.projection') }}">Rechercher</a>
+        </section>
+    {% endif %}
 </div>
 <script>
     function ouvrirDetailsDepuisAncre() {
@@ -61,7 +106,6 @@
         const cible = document.getElementById(hash.slice(1));
         if (!cible) return;
 
-        // Si l'ancre pointe directement sur un <details> ou un <summary> à l'intérieur
         const details = cible.matches("details")
             ? cible
             : cible.querySelector("details") || cible.closest("details");
