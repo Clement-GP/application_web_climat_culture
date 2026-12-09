@@ -9,6 +9,18 @@ from utils.sessionFlask import SessionFlask
 
 projection_bp = Blueprint('projection', __name__)
 
+MOIS = (
+    "janvier", "février", "mars", "avril", "mai", "juin",
+    "juillet", "août", "septembre", "octobre", "novembre", "décembre",
+)
+
+
+def formater_date_francaise(date_iso: str) -> str:
+    """Transforme une date ISO en date lisible en français."""
+    annee, mois, jour = date_iso.split("-")
+    jour_formate = "1er" if jour == "01" else str(int(jour))
+    return f"{jour_formate} {MOIS[int(mois) - 1]} {annee}"
+
 clientAPI = CachedOpenMeteoClient(
     OpenMeteoClient(),
     duree_vie_seconde=300
@@ -97,7 +109,11 @@ def resultat():
                            jours_de_gel=jours_de_gel,
                            statut_culture=statut_culture,
                            resultats=resultats,
-                           resultats_passe=resultats_passe)
+                           resultats_passe=resultats_passe,
+                           periode_passe_debut=formater_date_francaise("2010-01-01"),
+                           periode_passe_fin=formater_date_francaise("2020-12-31"),
+                           periode_debut=formater_date_francaise(str(horizon.date_debut)),
+                           periode_fin=formater_date_francaise(str(horizon.date_fin)))
     
 @projection_bp.route("/projection/historique")
 def historique():
