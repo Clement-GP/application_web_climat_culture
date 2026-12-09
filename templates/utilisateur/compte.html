@@ -3,16 +3,24 @@
 {% block titre %}Mon compte{% endblock %}
 
 {% block contenu %}
-<div class="container">
-    <h1>Votre compte :</h1>
-    <section>
-        <a href="{{ url_for('utilisateur.deconnexionUtilisateur') }}">Se déconnecter</a>
-        <a href="{{ url_for('utilisateur.deconnexionUtilisateur') }}">Changer mon mdp</a>
-        <form method="post" action="{{ url_for('utilisateur.suppressionUtilisateur') }}">
-            <label for="mdp">Mot de passe :</label>
-            <input name="mdp" type="password" placeholder="*****" required>
-            <button type="submit">Supprimer mon compte</button>
+<div class="container auth-page">
+    <div class="auth-card">
+        <div class="auth-card-header">
+            <span class="auth-eyebrow">ESPACE COMPTE</span>
+            <h1>Votre compte</h1>
+            <p>Gérez vos informations et vos recherches climatiques.</p>
+        </div>
+        <div class="account-actions">
+            <a class="btn btn-theme w-100" href="{{ url_for('utilisateur.deconnexionUtilisateur') }}">Se déconnecter</a>
+            <a class="btn btn-outline-theme w-100" href="{{ url_for('utilisateur.deconnexionUtilisateur') }}">Changer mon mot de passe</a>
+        </div>
+        <form method="post" action="{{ url_for('utilisateur.suppressionUtilisateur') }}" class="auth-form account-delete-form">
+            <div>
+                <label for="mdp" class="form-label">Mot de passe</label>
+                <input id="mdp" name="mdp" type="password" class="form-control" placeholder="Votre mot de passe" autocomplete="current-password" required>
+            </div>
+            <button type="submit" class="btn btn-danger-theme w-100">Supprimer mon compte</button>
         </form>
-    </section>
+    </div>
 </div>
 {% endblock %}

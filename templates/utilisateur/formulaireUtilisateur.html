@@ -3,22 +3,32 @@
 {% block titre %}Créer un compte{% endblock %}
 
 {% block contenu %}
-<div class="container">
-    <h2>Créer votre utilisateur</h2>
-    <p>Déjà un compte ? <a href="{{ url_for('utilisateur.formulaireConnexion') }}">Connectez vous</a></p>
+<div class="container auth-page">
+    <div class="auth-card">
+        <div class="auth-card-header">
+            <span class="auth-eyebrow">ESPACE COMPTE</span>
+            <h1>Créer votre compte</h1>
+            <p>Enregistrez vos recherches et vos analyses climatiques.</p>
+        </div>
+        <form id="form-inscription" method="post" action="{{ url_for('utilisateur.creationUtilisateur') }}" class="auth-form">
+            <div>
+                <label for="Identifiant" class="form-label">Identifiant</label>
+                <input id="Identifiant" type="text" name="Identifiant" class="form-control" placeholder="Votre identifiant" autocomplete="username" required>
+            </div>
+            <div>
+                <label for="mdp1" class="form-label">Mot de passe</label>
+                <input id="mdp1" type="password" name="mdp1" class="form-control" placeholder="Votre mot de passe" autocomplete="new-password" required>
+            </div>
+            <div>
+                <label for="mdp2" class="form-label">Confirmer le mot de passe</label>
+                <input id="mdp2" type="password" name="mdp2" class="form-control" placeholder="Votre mot de passe" autocomplete="new-password" required>
+            </div>
+            <span id="erreur-mdp" class="auth-error"></span>
+            <button type="submit" class="btn btn-theme w-100">Créer mon compte</button>
+        </form>
+        <p class="auth-footer">Déjà un compte ? <a href="{{ url_for('utilisateur.formulaireConnexion') }}">Connectez-vous</a></p>
+    </div>
 </div>
-<form method="post", action="{{ url_for('utilisateur.creationUtilisateur') }}">
-    <label for="Identifiant">Identifiant :</label>
-    <input type="text" name="Identifiant" placeholder="identifiant" required>
-    
-    <label for="mdp1">Mot de passe :</label>
-    <input type="password" name="mdp1" placeholder="*****" required>
-    <label for="mdp2">Confirmer mot de passe :</label>
-    <input type="password" name="mdp2" placeholder="*****" required>
-    <span id="erreur-mdp" style="color: red;"></span>
-
-    <button type="submit">Valider</button>
-</form>
 <script>
     const form = document.getElementById("form-inscription");
     const mdp1 = document.getElementById("mdp1");
@@ -37,13 +47,6 @@
 
     mdp1.addEventListener("input", verifierMdp);
     mdp2.addEventListener("input", verifierMdp);
-
-    form.addEventListener("submit", (e) => {
-        if (mdp1.value !== mdp2.value) {
-            e.preventDefault();
-            verifierMdp();
-            mdp2.focus();
-        }
-    });
-</script>   
+    form.addEventListener("submit", verifierMdp);
+</script>
 {% endblock %}

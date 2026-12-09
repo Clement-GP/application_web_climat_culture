@@ -3,17 +3,25 @@
 {% block titre %}Connectez vous{% endblock %}
 
 {% block contenu %}
-<div class="container">
-    <h2>Connectez vous à votre compte</h2>
-    <p>Pas de compte ? <a href="{{ url_for('utilisateur.formulaireUtilisateur') }}">Créez en un</a></p>
+<div class="container auth-page">
+    <div class="auth-card">
+        <div class="auth-card-header">
+            <span class="auth-eyebrow">ESPACE COMPTE</span>
+            <h1>Connectez-vous à votre compte</h1>
+            <p>Retrouvez vos recherches et vos analyses climatiques.</p>
+        </div>
+        <form method="post" action="{{ url_for('utilisateur.connexionUtilisateur') }}" class="auth-form">
+            <div>
+                <label for="Identifiant" class="form-label">Identifiant</label>
+                <input id="Identifiant" type="text" name="Identifiant" class="form-control" placeholder="Votre identifiant" autocomplete="username" required>
+            </div>
+            <div>
+                <label for="mdp" class="form-label">Mot de passe</label>
+                <input id="mdp" type="password" name="mdp" class="form-control" placeholder="Votre mot de passe" autocomplete="current-password" required>
+            </div>
+            <button type="submit" class="btn btn-theme w-100">Se connecter</button>
+        </form>
+        <p class="auth-footer">Pas encore de compte ? <a href="{{ url_for('utilisateur.formulaireUtilisateur') }}">Créez-en un</a></p>
+    </div>
 </div>
-<form method="post", action="{{ url_for('utilisateur.connexionUtilisateur') }}">
-    <label for="Identifiant">Identifiant :</label>
-    <input type="text" name="Identifiant" placeholder="identifiant" required>
-    
-    <label for="mdp">Mot de passe :</label>
-    <input id="mdp" type="password" name="mdp" placeholder="*****" required>
-
-    <button type="submit">Valider</button>
-</form>  
 {% endblock %}

@@ -40,13 +40,13 @@
                     <h2 class="projection-statut-titre">
                         {{ request.args.get('culture', 'Culture') }}
                     </h2>
-                    <p>Sur la période choisie il y {{ jours_de_gel }} jour(s) de gels</p>
+                    <p class="resultat-resume">Sur la période du <strong>{{ horizon.date_debut }}</strong> au <strong>{{ horizon.date_fin }}</strong>, {{ jours_de_gel }} jour(s) de gel ont été détecté(s), pour un seuil de {{ temp_gel }} °C.</p>
                     {% if statut_culture == "viable" %}
-                        <p>Viable, la culture peut se développer plainement à l'endroit et l'horizon choisi</p>
+                        <p>La culture est <strong class="statut statut-viable">viable</strong> : les conditions thermiques analysées sont compatibles avec son développement sur cet horizon.</p>
                     {% elif statut_culture == "menacee" %}
-                        <p>Menacée, la culture choisie peut difficilement se développer plainement à l'endroit et l'horizon choisi</p>
+                        <p>La culture est <strong class="statut statut-menacee">menacée</strong> : les épisodes de gel peuvent limiter son développement.</p>
                     {% else %}
-                        <p>Non viable, la culture ne peut pas se développer plainement à l'endroit et l'horizon choisi</p>
+                        <p>La culture est <strong class="statut statut-non-viable">non viable</strong> : les épisodes de gel sont trop fréquents pour les conditions retenues.</p>
                     {% endif %}
                 {% else %}
                     <h2>Erreur</h2>
@@ -70,7 +70,7 @@
             </section>
         </div>
         <section class="projection-card projection-statut-card">
-            <a href="{{ url_for('projection.projection') }}">Réaliser une nouvelle recherche</a>
+            <a href="{{ url_for('projection.projection') }}" class="btn btn-theme">Réaliser une nouvelle recherche</a>
         </section>
     </div>
 
