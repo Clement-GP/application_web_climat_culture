@@ -1,4 +1,4 @@
-from flask import render_template, Blueprint, request, redirect
+from flask import render_template, Blueprint, request, redirect, jsonify
 from flask_login import current_user
 from models.db import Session
 from models.dimension import Dim_commune, Dim_culture, Dim_temps, Dim_modele, Fact_indicateur
@@ -83,8 +83,8 @@ def resultat():
                 verdict=statut_culture,
             )
             session.add(indicateur)
-            session.commit()
-            session.close()
+        session.commit()
+        session.close()
             
     except Exception as e:
         return render_template("error.html", erreur=str(e))
@@ -134,3 +134,16 @@ def clear():
     session.close()
     
     return redirect("/projection/historique")
+
+@projection_bp.route("/projection/session/clear", methods=["POST"])
+def clear_anonymous_session():
+    """Nettoie immédiatement les recherches d'un visiteur qui quitte le site."""
+    if not current_user.is_authenticated:
+        session = Session()
+        session.query(Fact_indicateur).filter(
+            Fact_indicateur.id_session == SessionFlask.getSessionID(),
+            Fact_indicateur.identifiant.is_(None),
+        ).delete(synchronize_session=False)
+        session.commit()
+        session.close()
+    return jsonify({"ok": True})

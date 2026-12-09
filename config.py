@@ -23,6 +23,7 @@ class Config:
     DB_HOST = os.getenv("DB_HOST")
     DB_NAME = os.getenv("DB_NAME")
     SECRET_KEY_FLASK = os.getenv("SECRET_KEY_FLASK")
+    ANONYMOUS_SESSION_TIMEOUT_MINUTES = 30
     
     @classmethod
     def db_url(cls):
