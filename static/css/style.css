@@ -2,7 +2,7 @@ body {
     background-color: #ffffff;
 }
 h1 { 
-    color: #000000 ;
+    color: #303030 ;
     font-size: 2.5rem;
     font-weight: bold;
     font-family: Sans-serif;
@@ -21,7 +21,7 @@ h1 {
 .navbar-brand {
     font-weight: bold;
     font-size: 1.5rem;
-    color: #000000 !important;
+    color: #303030 !important;
 }
 
 .navbar-brand img {
@@ -31,17 +31,17 @@ h1 {
 }
 
 .nav-link {
-    color: #000000 !important;
+    color: #303030 !important;
     font-weight: 500;
     margin-left: 20px;
 }
 
 .nav-link:hover {
-    color: #666666 !important;
+    color: #303030 !important;
 }
 
 .btn-connexion {
-    background-color: #000000;
+    background-color: #303030;
     color: #ffffff !important;
     border: none;
     padding: 8px 20px;
@@ -50,14 +50,27 @@ h1 {
 }
 
 .btn-connexion:hover {
-    background-color: #333333;
+    background-color: #303030;
     color: #ffffff;
 }
 
 /* Boutons et formulaires */
+.btn-dark,
+.bouton-accueil {
+    background-color: #303030 !important;
+    border-color: #303030 !important;
+}
+.btn-dark:hover,
+.btn-dark:focus-visible,
+.bouton-accueil:hover,
+.bouton-accueil:focus-visible {
+    background-color: #303030 !important;
+    border-color: #303030 !important;
+}
+
 .btn-theme {
-    background: #000000;
-    border: 1px solid #000000;
+    background: #303030;
+    border: 1px solid #303030;
     border-radius: 8px;
     color: #ffffff !important;
     font-weight: 600;
@@ -67,8 +80,8 @@ h1 {
 
 .btn-theme:hover,
 .btn-theme:focus-visible {
-    background: #333333;
-    border-color: #333333;
+    background: #303030;
+    border-color: #303030;
     box-shadow: 0 5px 12px rgba(0, 0, 0, 0.15);
     color: #ffffff !important;
     transform: translateY(-1px);
@@ -92,27 +105,53 @@ h1 {
 
 .auth-card-header { margin-bottom: 1.75rem; }
 .auth-card h1 { font-size: 1.8rem; margin-bottom: 0.5rem; }
-.auth-card-header p, .auth-footer { color: #636363; }
+.auth-card-header p, .auth-footer { color: #303030; }
 .auth-eyebrow { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; }
 .auth-form { display: grid; gap: 1.1rem; }
 .auth-form .form-control { border: 1px solid #d4d4cc; border-radius: 8px; padding: 0.7rem 0.8rem; }
-.auth-form .form-control:focus { border-color: #000000; box-shadow: 0 0 0 0.2rem rgba(0, 0, 0, 0.1); }
+.auth-form .form-control:focus { border-color: #303030; box-shadow: 0 0 0 0.2rem rgba(48, 48, 48, 0.1); }
+.password-field { position: relative; }
+.password-field .form-control { padding-right: 3rem; }
+.password-toggle {
+    position: absolute;
+    top: 50%;
+    right: 0.65rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #303030;
+    cursor: pointer;
+    transform: translateY(-50%);
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+.password-toggle:hover,
+.password-toggle:focus-visible { background: #e6e6dc; color: #303030; outline: none; }
+.password-toggle-eye { width: 1.1rem; height: 1.1rem; }
+.password-toggle-eye-closed { display: none; }
+.password-toggle[aria-pressed="true"] .password-toggle-eye-open { display: none; }
+.password-toggle[aria-pressed="true"] .password-toggle-eye-closed { display: block; }
 .auth-footer { margin: 1.5rem 0 0; text-align: center; }
-.auth-footer a { color: #000000; font-weight: 700; }
+.auth-footer a { color: #303030; font-weight: 700; }
 .auth-error { color: #c0392b; font-size: 0.9rem; font-weight: 500; }
 .account-actions { display: grid; gap: 0.75rem; margin-bottom: 1.75rem; }
 .account-delete-form { border-top: 1px solid #d4d4cc; padding-top: 1.75rem; }
 .btn-outline-theme {
     background: transparent;
-    border: 1px solid #000000;
+    border: 1px solid #303030;
     border-radius: 8px;
-    color: #000000 !important;
+    color: #303030 !important;
     font-weight: 600;
     padding: 0.65rem 1.25rem;
 }
 .btn-outline-theme:hover,
 .btn-outline-theme:focus-visible {
-    background: #000000;
+    background: #303030;
     color: #ffffff !important;
 }
 .btn-danger-theme {
@@ -142,7 +181,7 @@ h1 {
 
 .p-accueil {
     font-size: 1.3rem;
-    color: #636363;
+    color: #303030;
     font-weight: 500;
 }
 
@@ -159,7 +198,7 @@ h1 {
 }
 
 .bouton-accueil {
-    background-color: #000000;
+    background-color: #303030;
 }
 
 .accueil1 {
@@ -200,7 +239,7 @@ h1 {
 .projection-filtres-label {
     font-weight: 700;
     font-size: 1.05rem;
-    color: #000000;
+    color: #303030;
     padding-bottom: 0.45rem;
     margin-right: 0.5rem;
 }
@@ -218,7 +257,7 @@ h1 {
 .projection-champ label {
     font-size: 0.85rem;
     font-weight: 600;
-    color: #000000;
+    color: #303030;
     margin-bottom: 0.35rem;
 }
 
@@ -229,14 +268,14 @@ h1 {
     border-radius: 6px;
     padding: 0.5rem 0.75rem;
     font-size: 0.95rem;
-    color: #000000;
+    color: #303030;
     height: 40px;
 }
 
 .projection-champ input:focus,
 .projection-champ select:focus {
     outline: none;
-    border-color: #000000;
+    border-color: #303030;
 }
 
 .projection-dates-inputs {
@@ -251,7 +290,7 @@ h1 {
 }
 
 .projection-dates-sep {
-    color: #636363;
+    color: #303030;
     font-weight: 600;
 }
 
@@ -261,7 +300,7 @@ h1 {
 }
 
 .btn-analyser {
-    background-color: #000000;
+    background-color: #303030;
     color: #ffffff;
     border: none;
     border-radius: 6px;
@@ -274,7 +313,7 @@ h1 {
 }
 
 .btn-analyser:hover {
-    background-color: #333333;
+    background-color: #303030;
 }
 
 .projection-erreur {
@@ -318,7 +357,7 @@ h1 {
     font-size: 1rem;
     font-weight: 700;
     letter-spacing: 0.03em;
-    color: #000000;
+    color: #303030;
     margin-bottom: 1rem;
 }
 
@@ -350,7 +389,7 @@ h1 {
     gap: 0.55rem;
     font-size: 0.88rem;
     font-weight: 500;
-    color: #000000;
+    color: #303030;
 }
 
 .legende-point {
@@ -382,21 +421,21 @@ h1 {
 .projection-statut-titre {
     font-size: 1.35rem;
     font-weight: 700;
-    color: #000000;
+    color: #303030;
     margin-bottom: 0.4rem;
 }
 
 .projection-statut-texte,
 .projection-consigne {
     font-size: 0.98rem;
-    color: #636363;
+    color: #303030;
     margin: 0;
     line-height: 1.5;
 }
 
-.projection-consigne h2 { color: #000000; font-size: 1.2rem; margin-bottom: 0.75rem; }
+.projection-consigne h2 { color: #303030; font-size: 1.2rem; margin-bottom: 0.75rem; }
 .projection-consigne p + p { margin-top: 0.75rem; }
-.resultat-resume { color: #636363; line-height: 1.6; }
+.resultat-resume { color: #303030; line-height: 1.6; }
 .statut { border-radius: 999px; padding: 0.2rem 0.65rem; white-space: nowrap; }
 .statut-viable { background: #dff5d5; color: #236b19; }
 .statut-menacee { background: #fff3bd; color: #795b00; }
@@ -410,7 +449,7 @@ h1 {
 .projection-graphique-titre {
     font-size: 1.15rem;
     font-weight: 700;
-    color: #000000;
+    color: #303030;
     margin-bottom: 1rem;
 }
 
@@ -454,7 +493,7 @@ h1 {
     letter-spacing: 0.13em;
 }
 .historique-titre { margin: 0.35rem 0 0.5rem; font-size: clamp(2rem, 4vw, 2.8rem); }
-.historique-description { color: #636363; margin: 0; }
+.historique-description { color: #303030; margin: 0; }
 .btn-supprimer-donnees {
     display: inline-flex;
     align-items: center;
@@ -500,7 +539,7 @@ h1 {
 .historique-summary::before { display: none; }
 .historique-summary-contenu { display: grid; gap: 0.25rem; }
 .historique-summary-titre { color: #172a46; font-size: 1.15rem; font-weight: 750; }
-.historique-summary-meta { color: #636363; font-size: 0.95rem; }
+.historique-summary-meta { color: #303030; font-size: 0.95rem; }
 .historique-summary-chevron { color: #6b7d43; font-size: 1.6rem; line-height: 1; transition: transform 0.2s ease; }
 .historique-carte details[open] .historique-summary-chevron { transform: rotate(180deg); }
 .historique-details { padding: 0 1.5rem 1.5rem; }
@@ -511,7 +550,7 @@ h1 {
     padding: 1.25rem 0;
     border-top: 1px solid #dfdfd3;
 }
-.historique-info { display: grid; gap: 0.2rem; min-width: 0; color: #636363; font-size: 0.9rem; }
+.historique-info { display: grid; gap: 0.2rem; min-width: 0; color: #303030; font-size: 0.9rem; }
 .historique-info strong { overflow-wrap: anywhere; color: #172a46; font-size: 1rem; }
 .historique-info-label { color: #6b7d43; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
 .historique-actions {
@@ -533,7 +572,7 @@ h1 {
 }
 .historique-vide-icone { display: block; color: #6b7d43; font-size: 2.5rem; line-height: 1; }
 .historique-vide h2 { margin: 0.75rem 0 0.35rem; color: #172a46; }
-.historique-vide p { margin: 0 0 1.25rem; color: #636363; }
+.historique-vide p { margin: 0 0 1.25rem; color: #303030; }
 
 @media (max-width: 768px) {
     .historique-introduction { align-items: flex-start; flex-direction: column; }
@@ -568,11 +607,11 @@ h1 {
 
 .erreur svg {
     margin-bottom: 5%;
-    color: #636363 !important;
+    color: #303030 !important;
 }
 
 .erreur p {
-    color: #636363;
+    color: #303030;
     margin-bottom: 5%;
 }
 
