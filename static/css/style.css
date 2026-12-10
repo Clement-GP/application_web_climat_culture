@@ -553,3 +553,107 @@ h1 {
 .form-card .row {
     margin-top: 1rem;
 }
+
+.bi-leaf {
+    margin-right: 10px;
+}
+
+
+/*==============================================*/
+/*============= Sources des cultures ===========*/
+/*==============================================*/
+
+.sources-intro {
+    color: #636363;
+    font-size: 1rem;
+    line-height: 1.7;
+    text-align: justify;
+    margin-bottom: 1.5rem;
+}
+
+.accordion-sources {
+    margin-top: 1.5rem;
+}
+
+.accordion-sources .accordion-item {
+    background-color: #ffffff;
+    border: 1px solid #e2e2d8;
+    border-radius: 8px;
+    margin-bottom: 0.75rem;
+    overflow: hidden;
+}
+
+.accordion-sources .accordion-button {
+    background-color: #ffffff;
+    color: #000000;
+    font-weight: 700;
+    font-size: 1rem;
+    padding: 1.1rem 1.25rem;
+    box-shadow: none;
+}
+
+.accordion-sources .accordion-button:not(.collapsed) {
+    background-color: #e8e8df;
+    color: #000000;
+}
+
+.accordion-sources .accordion-button:focus {
+    box-shadow: none;
+    border-color: #d4d4cc;
+}
+
+.accordion-sources .accordion-body {
+    padding: 1.25rem;
+    background-color: #ffffff;
+}
+
+.sources-description {
+    color: #636363;
+    margin-bottom: 1rem;
+}
+
+.accordion-sources table {
+    margin-bottom: 0;
+    font-size: 0.92rem;
+}
+
+.accordion-sources table th {
+    background-color: #F1F1E9;
+    color: #000000;
+    font-weight: 700;
+}
+
+.accordion-sources table td {
+    color: #636363;
+}
+
+.accordion-sources table a {
+    color: #333333;
+    text-decoration: underline;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.accordion-sources table a:hover {
+    color: #000000;
+}
+
+.badge {
+    background-color: #819879;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .sources-intro {
+        text-align: left;
+        font-size: 0.95rem;
+    }
+
+    .accordion-sources .accordion-body {
+        padding: 0.75rem;
+    }
+
+    .accordion-sources table {
+        font-size: 0.82rem;
+    }
+}
