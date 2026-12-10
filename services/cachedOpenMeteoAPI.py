@@ -239,6 +239,48 @@ class CachedOpenMeteoClient:
             rafraichir=rafraichir,
         )
 
+    def recuperer_tmax(
+        self,
+        latitude: float,
+        longitude: float,
+        date_debut: str,
+        date_fin: str,
+        modele: str = "MRI_AGCM3_2_S",
+        rafraichir: bool = False,
+    ) -> dict[str, list[Any]]:
+        """Récupère les températures maximales journalières avec mise en cache.
+
+        Args:
+            latitude: Latitude du point géographique comprise entre -90 et 90.
+            longitude: Longitude du point géographique comprise entre -180 et 180.
+            date_debut: Date de début au format ISO `AAAA-MM-JJ`.
+            date_fin: Date de fin au format ISO `AAAA-MM-JJ`.
+            modele: Identifiant du modèle climatique Open-Meteo.
+            rafraichir: Si `True`, force un nouvel appel et actualise l'entrée en cache.
+
+        Returns:
+            Un dictionnaire `{"date": [...], "t_max": [...]}` issu du cache ou de l'API.
+
+        Raises:
+            ValueError: Si les arguments géographiques ou temporels sont invalides.
+            OpenMeteoError: En cas d'erreur remontée par le client sous-jacent.
+        """
+        cle = (
+            "recuperer_tmax",
+            float(latitude),
+            float(longitude),
+            date_debut,
+            date_fin,
+            modele,
+        )
+        return self._lire_ou_calculer(
+            cle,
+            lambda: self._client.recuperer_tmax(
+                latitude, longitude, date_debut, date_fin, modele=modele
+            ),
+            rafraichir=rafraichir,
+        )
+
 
 if __name__ == "__main__":
     client = CachedOpenMeteoClient(OpenMeteoClient(), duree_vie_seconde=300)
@@ -246,13 +288,17 @@ if __name__ == "__main__":
     try:
         debut = time.time()
         client.recuperer_tmin(43.60, 1.44, "2019-01-01", "2019-12-31")
+        client.recuperer_tmax(43.60, 1.44, "2019-01-01", "2019-12-31")
         duree_1 = time.time() - debut
 
         debut = time.time()
         donnees = client.recuperer_tmin(43.60, 1.44, "2019-01-01", "2019-12-31")
+        donnees_max = client.recuperer_tmax(43.60, 1.44, "2019-01-01", "2019-12-31")
         duree_2 = time.time() - debut
 
         print(f"Jours récupérés : {len(donnees['date'])}")
         print(f"1er appel : {duree_1:.4f}s | 2e appel (cache mémoire) : {duree_2:.6f}s")
+        print(f"Jours récupérés (tmax) : {len(donnees_max['date'])}")
+        print(f"1er appel (tmax) : {duree_1:.4f}s | 2e appel (tmax, cache mémoire) : {duree_2:.6f}s")
     except (OpenMeteoError, ValueError, TypeError) as erreur:
         print(f"Erreur : {erreur}")
