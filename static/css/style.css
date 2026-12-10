@@ -449,3 +449,107 @@ h1 {
     background-size: 12px 12px;
     opacity: 1;
 }
+
+
+/*==============================================*/
+/*================== À propos ==================*/
+/*==============================================*/
+
+.apropos-page {
+    padding-top: 2rem;
+    padding-bottom: 3rem;
+}
+
+/* Carte principale */
+.form-card {
+    background-color: #F1F1E9;
+    border: 1px solid #e2e2d8;
+    border-radius: 12px;
+    padding: 2rem;
+    margin: 2rem auto;
+    width: 1320px;
+    max-width: none;
+}
+
+/* Titre principal */
+.form-title {
+    display: flex;
+    align-items: center;
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: #000000;
+    padding-bottom: 1rem;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid #d4d4cc;
+}
+
+.form-title svg {
+    color: #636363;
+    flex-shrink: 0;
+}
+
+/* Titres des différentes sections */
+.form-card h4 {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: #000000 !important;
+    border-color: #d4d4cc !important;
+    margin-bottom: 1rem;
+    padding-bottom: 0.6rem;
+}
+
+/* Paragraphes */
+.form-card p {
+    color: #636363;
+    font-size: 1rem;
+    line-height: 1.7;
+    text-align: justify;
+    margin-bottom: 1rem;
+}
+
+.form-card p strong {
+    color: #000000;
+}
+
+/* Sections auteurs */
+.form-card .bg-light {
+    background-color: #ffffff !important;
+    border: 1px solid #e2e2d8 !important;
+    border-radius: 8px !important;
+    padding: 0.85rem 1rem !important;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Noms des auteurs */
+.form-card .fw-medium {
+    font-weight: 600;
+    color: #000000;
+}
+
+/* Badges des rôles */
+.form-card .badge {
+    min-width: 55px;
+    padding: 0.45rem 0.6rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    border-radius: 5px;
+}
+
+/* Badges technologies */
+.form-card .bg-dark {
+    background-color: #333333 !important;
+    color: #ffffff;
+    border-radius: 6px;
+    font-size: 0.9rem !important;
+    font-weight: 500;
+    transition: background-color 0.2s ease;
+}
+
+.form-card .bg-dark:hover {
+    background-color: #000000 !important;
+}
+
+/* Espacement des colonnes */
+.form-card .row {
+    margin-top: 1rem;
+}
