@@ -1,4 +1,4 @@
-from flask import render_template, Blueprint, request, redirect
+from flask import render_template, Blueprint, request, redirect, jsonify
 from flask_login import current_user
 from models.db import Session
 from models.dimension import Dim_commune, Dim_culture, Dim_temps, Dim_modele, Fact_indicateur
@@ -8,6 +8,18 @@ from utils.sessionFlask import SessionFlask
 
 
 projection_bp = Blueprint('projection', __name__)
+
+MOIS = (
+    "janvier", "février", "mars", "avril", "mai", "juin",
+    "juillet", "août", "septembre", "octobre", "novembre", "décembre",
+)
+
+
+def formater_date_francaise(date_iso: str) -> str:
+    """Transforme une date ISO en date lisible en français."""
+    annee, mois, jour = date_iso.split("-")
+    jour_formate = "1er" if jour == "01" else str(int(jour))
+    return f"{jour_formate} {MOIS[int(mois) - 1]} {annee}"
 
 clientAPI = CachedOpenMeteoClient(
     OpenMeteoClient(),
@@ -83,8 +95,8 @@ def resultat():
                 verdict=statut_culture,
             )
             session.add(indicateur)
-            session.commit()
-            session.close()
+        session.commit()
+        session.close()
             
     except Exception as e:
         return render_template("error.html", erreur=str(e))
@@ -97,7 +109,11 @@ def resultat():
                            jours_de_gel=jours_de_gel,
                            statut_culture=statut_culture,
                            resultats=resultats,
-                           resultats_passe=resultats_passe)
+                           resultats_passe=resultats_passe,
+                           periode_passe_debut=formater_date_francaise("2010-01-01"),
+                           periode_passe_fin=formater_date_francaise("2020-12-31"),
+                           periode_debut=formater_date_francaise(str(horizon.date_debut)),
+                           periode_fin=formater_date_francaise(str(horizon.date_fin)))
     
 @projection_bp.route("/projection/historique")
 def historique():
@@ -134,3 +150,16 @@ def clear():
     session.close()
     
     return redirect("/projection/historique")
+
+@projection_bp.route("/projection/session/clear", methods=["POST"])
+def clear_anonymous_session():
+    """Nettoie immédiatement les recherches d'un visiteur qui quitte le site."""
+    if not current_user.is_authenticated:
+        session = Session()
+        session.query(Fact_indicateur).filter(
+            Fact_indicateur.id_session == SessionFlask.getSessionID(),
+            Fact_indicateur.identifiant.is_(None),
+        ).delete(synchronize_session=False)
+        session.commit()
+        session.close()
+    return jsonify({"ok": True})

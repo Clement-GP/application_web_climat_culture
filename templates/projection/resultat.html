@@ -40,13 +40,13 @@
                     <h2 class="projection-statut-titre">
                         {{ request.args.get('culture', 'Culture') }}
                     </h2>
-                    <p>Sur la période choisie il y {{ jours_de_gel }} jour(s) de gels</p>
+                    <p class="resultat-resume">Sur la période du <strong>{{ periode_debut }}</strong> au <strong>{{ periode_fin }}</strong>, {{ jours_de_gel }} jour(s) de gel ont été détecté(s), pour un seuil de {{ temp_gel }} °C.</p>
                     {% if statut_culture == "viable" %}
-                        <p>Viable, la culture peut se développer plainement à l'endroit et l'horizon choisi</p>
+                        <p>La culture est <strong class="statut statut-viable">viable</strong> : les conditions thermiques analysées sont compatibles avec son développement sur cet horizon.</p>
                     {% elif statut_culture == "menacee" %}
-                        <p>Menacée, la culture choisie peut difficilement se développer plainement à l'endroit et l'horizon choisi</p>
+                        <p>La culture est <strong class="statut statut-menacee">menacée</strong> : les épisodes de gel peuvent limiter son développement.</p>
                     {% else %}
-                        <p>Non viable, la culture ne peut pas se développer plainement à l'endroit et l'horizon choisi</p>
+                        <p>La culture est <strong class="statut statut-non-viable">non viable</strong> : les épisodes de gel sont trop fréquents pour les conditions retenues.</p>
                     {% endif %}
                 {% else %}
                     <h2>Erreur</h2>
@@ -55,7 +55,7 @@
 
             <!-- Graphique linéaire : Évolution climatique passée (au-dessus) -->
             <section class="projection-card projection-graphique-card">
-                <h3 class="projection-graphique-titre">Évolution climatique sur la période 2010-01-01 -> 2020-12-31</h3>
+                <h3 class="projection-graphique-titre">Évolution climatique sur la période {{ periode_passe_debut }} -> {{ periode_passe_fin }}</h3>
                 <div class="projection-canvas-wrapper">
                     <canvas id="chart-evolution-passe"></canvas>
                 </div>
@@ -63,14 +63,14 @@
 
             <!-- Graphique linéaire : Évolution climatique -->
             <section class="projection-card projection-graphique-card">
-                <h3 class="projection-graphique-titre">Évolution climatique sur la période {{ horizon.date_debut }} -> {{ horizon.date_fin }}</h3>
+                <h3 class="projection-graphique-titre">Évolution climatique sur la période {{ periode_debut }} -> {{ periode_fin }}</h3>
                 <div class="projection-canvas-wrapper">
                     <canvas id="chart-evolution"></canvas>
                 </div>
             </section>
         </div>
         <section class="projection-card projection-statut-card">
-            <a href="{{ url_for('projection.projection') }}">Réaliser une nouvelle recherche</a>
+            <a href="{{ url_for('projection.projection') }}" class="btn btn-theme">Réaliser une nouvelle recherche</a>
         </section>
     </div>
 
@@ -314,6 +314,9 @@
                         },
                         tooltip: {
                             callbacks: {
+                                title: function (items) {
+                                    return items.length ? items[0].label : "";
+                                },
                                 label: function (ctx) {
                                     return `${ctx.dataset.label} : ${ctx.parsed.y} °C`;
                                 }
@@ -327,7 +330,11 @@
                             },
                             ticks: {
                                 color: "#000000",
-                                maxTicksLimit: 10
+                                maxTicksLimit: 10,
+                                callback: function (value, index, ticks) {
+                                    const label = this.getLabelForValue(value);
+                                    return label ? label.slice(0, 4) : "";
+                                }
                             }
                         },
                         y: {

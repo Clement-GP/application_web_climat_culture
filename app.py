@@ -7,6 +7,7 @@ from config import Config
 
 app = Flask(__name__)
 app.secret_key = Config.get_secret_key()
+app.config["PERMANENT_SESSION_LIFETIME"] = Config.ANONYMOUS_SESSION_TIMEOUT_MINUTES * 60
 
 login_manager.init_app(app)
 login_manager.login_view = "utilisateur.formulaireUtilisateur"  # type: ignore

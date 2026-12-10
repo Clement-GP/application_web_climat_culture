@@ -28,7 +28,7 @@
                             <a class="nav-link" href="{{ url_for('projection.projection') }}">Sélection</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" href="{{ url_for('projection.historique') }}">historique</a>
+                            <a class="nav-link" href="{{ url_for('projection.historique') }}">Historique</a>
                         </li>
                         <li class="nav-item">
                             {% if current_user.is_authenticated %}
@@ -81,5 +81,43 @@
                 </ul>
             </footer>
         </div>
+        <script>
+            // Supprime les recherches anonymes lors d'un vrai départ du site.
+            // Les navigations internes sont ignorées pour préserver l'historique.
+            (() => {
+                let navigationInterne = false;
+                let expirationTimer;
+                const sessionExpiree = {{ current_user.is_authenticated | tojson }};
+                const dureeSession = 30 * 60 * 1000;
+                const supprimerSessionAnonyme = () => {
+                    if (!sessionExpiree) {
+                        navigator.sendBeacon('{{ url_for("projection.clear_anonymous_session") }}');
+                    }
+                };
+                const reinitialiserExpiration = () => {
+                    if (sessionExpiree) return;
+                    window.clearTimeout(expirationTimer);
+                    expirationTimer = window.setTimeout(supprimerSessionAnonyme, dureeSession);
+                };
+                ["click", "keydown", "pointermove", "scroll"].forEach((evenement) => {
+                    window.addEventListener(evenement, reinitialiserExpiration, { passive: true });
+                });
+                reinitialiserExpiration();
+                document.querySelectorAll('a[href]').forEach((lien) => {
+                    lien.addEventListener('click', () => {
+                        const url = new URL(lien.href, window.location.href);
+                        navigationInterne = url.origin === window.location.origin;
+                    });
+                });
+                document.querySelectorAll('form').forEach((formulaire) => {
+                    formulaire.addEventListener('submit', () => { navigationInterne = true; });
+                });
+                window.addEventListener('pagehide', () => {
+                    if (!navigationInterne) {
+                        supprimerSessionAnonyme();
+                    }
+                });
+            })();
+        </script>
     </body>
 </html>
