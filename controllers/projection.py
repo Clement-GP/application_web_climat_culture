@@ -61,15 +61,15 @@ def resultat():
     resultats_tmin_passe = clientAPI.recuperer_tmin(commune.latitude, commune.longitude, "2011-01-01", "2020-12-31") # type: ignore
     resultats_tmin = clientAPI.recuperer_tmin(commune.latitude, commune.longitude, str(horizon.date_debut), str(horizon.date_fin)) # type: ignore
 
-            resultats_tmax_passe = clientAPI.recuperer_tmax(commune.latitude, commune.longitude, "2010-01-01", "2020-12-31")
-            resultats_tmax = clientAPI.recuperer_tmax(commune.latitude, commune.longitude, str(horizon.date_debut), str(horizon.date_fin))
+    resultats_tmax_passe = clientAPI.recuperer_tmax(commune.latitude, commune.longitude, "2010-01-01", "2020-12-31")
+    resultats_tmax = clientAPI.recuperer_tmax(commune.latitude, commune.longitude, str(horizon.date_debut), str(horizon.date_fin))
 
     jours_de_gel = sum(1 for x in resultats_tmin["t_min"] if float(x) <= culture.seuil_gel_c)
 
-            moyenne_stress_passe = calculer_moyenne_stress_annuel(resultats_tmax_passe, culture.seuil_stress_thermique_c)
-            moyenne_stress_horizon = calculer_moyenne_stress_annuel(resultats_tmax, culture.seuil_stress_thermique_c)
+    moyenne_stress_passe = calculer_moyenne_stress_annuel(resultats_tmax_passe, culture.seuil_stress_thermique_c)
+    moyenne_stress_horizon = calculer_moyenne_stress_annuel(resultats_tmax, culture.seuil_stress_thermique_c)
 
-            jours_stress_thermique = sum(1 for x in resultats_tmax["t_max"] if x is not None and float(x) >= culture.seuil_stress_thermique_c)
+    jours_stress_thermique = sum(1 for x in resultats_tmax["t_max"] if x is not None and float(x) >= culture.seuil_stress_thermique_c)
 
     if jours_de_gel >= 5:
         statut_culture = "non_viable"
