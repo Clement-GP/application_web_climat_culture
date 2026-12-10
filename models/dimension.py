@@ -103,4 +103,14 @@ class Utilisateur(Base):
     def __repr__(self):
         return f"{self.identifiant}"
     
-    
+class Consultation(Base):
+    """
+    Table reliant les utilisateurs aux projections qu'ils ont effectuées
+    """
+    __tablename__ = "consultation"
+    id_session = Column(String(32), primary_key=True, nullable=True)
+    identifiant = Column(String(32), ForeignKey("utilisateur.identifiant"), nullable=True)
+    id_indicateur = Column(Integer, ForeignKey("fact_indicateur.id_indicateur"), nullable=False)
+
+    def __repr__(self):
+        return f"{self.id_session}/{self.identifiant} : {self.id_indicateur}"
