@@ -110,7 +110,9 @@ class Consultation(Base):
     Table reliant les utilisateurs aux projections qu'ils ont effectuées
     """
     __tablename__ = "consultation"
-    id_session = Column(String(32), primary_key=True, nullable=True)
+    
+    id_consultation = Column(Integer, primary_key=True, autoincrement=True)
+    id_session = Column(String(32), nullable=True)
     identifiant = Column(String(32), ForeignKey("utilisateur.identifiant"), nullable=True)
     id_indicateur = Column(Integer, ForeignKey("fact_indicateur.id_indicateur"), nullable=False)
 

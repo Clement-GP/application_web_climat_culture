@@ -27,7 +27,7 @@
                 <select id="culture" name="culture">
                     <option value="" disabled {% if not request.args.get('culture') %}selected{% endif %}>Selection</option>
                     {% for culture in liste_cultures %}
-                        <option value="{{ culture.nom_culture }}" {% if request.args.get('culture') == culture %}selected{% endif %}>
+                        <option value="{{ culture.id_culture }}" {% if request.args.get('culture') == culture %}selected{% endif %}>
                             {{ culture.nom_culture }}
                         </option>
                     {% endfor %}
