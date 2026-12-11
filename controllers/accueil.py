@@ -5,9 +5,9 @@ accueil_bp = Blueprint('accueil', __name__)
 
 @accueil_bp.route("/")
 def index():
-    return render_template("accueil.html")
+    return render_template("accueil/accueil.html")
 
 @accueil_bp.route("/apropos")
 def apropos():
-    return render_template("apropos.html",
+    return render_template("accueil/apropos.html",
                            sources=get_sources_data())
