@@ -620,7 +620,7 @@ h1 {
 .accordion-sources table th {
     background-color: #F1F1E9;
     color: #000000;
-    font-weight: 700;
+    font-weight: bold;
 }
 
 .accordion-sources table td {
@@ -638,8 +638,8 @@ h1 {
     color: #000000;
 }
 
-.badge {
-    background-color: #819879;
+.sources-lien{
+    color : #303030 !important;
 }
 
 /* Responsive */
