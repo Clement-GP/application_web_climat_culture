@@ -35,7 +35,7 @@
         <div class="projection-colonne-droite">
 
             <!-- Carte d'état / consigne -->
-            <section class="projection-card projection-statut-card">
+            <section class="projection-card">
                 {% if statut_culture is defined and statut_culture %}
                     <h2 class="projection-statut-titre">
                         {{ request.args.get('culture', 'Culture') }}
@@ -52,8 +52,27 @@
                     <h2>Erreur</h2>
                 {% endif %}
             </section>
+
+            <section class="projection-card">
+                <h2>Gel et stress thermique : hier et à l’horizon {{ horizon.annee_horizon }}</h2>
+                <p>Nombre moyen de jours par an</p>
+                <div style="position: relative; height: 340px;">
+                    <canvas id="graphe-comparatif" role="img"
+                            aria-label="Gel : {{ moyenne_gel_passe }} jours par an dans le passé, {{ moyenne_gel_horizon }} à l’horizon. Stress thermique : {{ moyenne_stress_passe }} jours par an dans le passé, {{ moyenne_stress_horizon }} à l’horizon."></canvas>
+                </div>
+                <ul>
+                    {% for nom, passe, futur in [
+                        ("Gel", moyenne_gel_passe, moyenne_gel_horizon),
+                        ("Stress thermique", moyenne_stress_passe, moyenne_stress_horizon)
+                    ] %}
+                        {% set ecart = (futur - passe) | round(1) %}
+                        <li><strong>{{ nom }}</strong> : {{ "%+.1f" | format(ecart) }} jour(s) par an</li>
+                    {% endfor %}
+                </ul>
+            </section>
+
         </div>
-        <section class="projection-card projection-statut-card">
+        <section class="projection-card">
             <a href="{{ url_for('projection.projection') }}" class="btn btn-theme">Réaliser une nouvelle recherche</a>
         </section>
     </div>
@@ -140,4 +159,77 @@
             });
         });
     </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <script>
+    (() => {
+        const canvas = document.getElementById("graphe-comparatif");
+        const couleurTexte = getComputedStyle(canvas).color;
+    
+        // Affiche la valeur au-dessus de chaque barre
+        const valeurs = {
+            id: "valeurs",
+            afterDatasetsDraw(chart) {
+                const { ctx } = chart;
+                ctx.save();
+                ctx.fillStyle = couleurTexte;
+                ctx.font = "bold 13px sans-serif";
+                ctx.textAlign = "center";
+                chart.data.datasets.forEach((serie, i) => {
+                    if (!chart.isDatasetVisible(i)) return;
+                    chart.getDatasetMeta(i).data.forEach((barre, j) => {
+                        ctx.fillText(serie.data[j].toLocaleString("fr-FR"), barre.x, barre.y - 6);
+                    });
+                });
+                ctx.restore();
+            }
+        };
+    
+        new Chart(canvas, {
+            type: "bar",
+            data: {
+                labels: ["Jours de gel", "Jours de stress thermique"],
+                datasets: [
+                    {
+                        label: "Passé (2010–2020)",
+                        data: {{ [moyenne_gel_passe, moyenne_stress_passe] | tojson }},
+                        backgroundColor: ["#a9cbe3", "#f2c1a0"],
+                        borderRadius: 4
+                    },
+                    {
+                        label: {{ ("Horizon " ~ horizon.annee_horizon) | tojson }},
+                        data: {{ [moyenne_gel_horizon, moyenne_stress_horizon] | tojson }},
+                        backgroundColor: ["#1f6699", "#c2491d"],
+                        borderRadius: 4
+                    }
+                ]
+            },
+            options: {
+                maintainAspectRatio: false,
+                color: couleurTexte,
+                plugins: {
+                    legend: {
+                        position: "bottom",
+                        labels: {
+                            // Pastilles grises : clair = passé, foncé = horizon
+                            generateLabels: (chart) => chart.data.datasets.map((serie, i) => ({
+                                text: serie.label,
+                                fillStyle: i === 0 ? "#c4c4c4" : "#555555",
+                                fontColor: couleurTexte,
+                                lineWidth: 0,
+                                hidden: !chart.isDatasetVisible(i),
+                                datasetIndex: i
+                            }))
+                        }
+                    }
+                },
+                scales: {
+                    x: { ticks: { color: couleurTexte }, grid: { display: false } },
+                    y: { beginAtZero: true, grace: "15%", ticks: { color: couleurTexte } }
+                }
+            },
+            plugins: [valeurs]
+        });
+    })();
+    </script>
+ 
 {% endblock %}

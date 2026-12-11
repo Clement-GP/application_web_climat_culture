@@ -50,7 +50,7 @@ def calculer_moyenne_gel_annuel(donnees_tmin, seuil_gel):
  
  
 def determiner_statut_culture():
-    return "TODO"
+    return "TODO" # TODO
 
 def recuperer_meteo(commune, horizon):
     position = (commune.latitude, commune.longitude)
@@ -87,17 +87,17 @@ def vider_cache_choix():
     """À appeler après une modification des communes, cultures ou horizons."""
     _cache_choix["donnees"] = None
  
-def calculer_projection(code_insee, nom_culture, id_temps, proprietaire):
+def calculer_projection(code_insee, id_culture, id_temps, proprietaire):
     """Calcule la projection, l'enregistre et retourne les données à afficher."""
     session = Session()
     try:
         commune = session.query(Dim_commune).where(Dim_commune.code_insee == code_insee).first()
-        culture = session.query(Dim_culture).where(Dim_culture.nom_culture == nom_culture).first()
+        culture = session.query(Dim_culture).where(Dim_culture.id_culture == id_culture).first()
         horizon = session.query(Dim_temps).where(Dim_temps.id_temps == id_temps).first()
  
         if commune is None or culture is None or horizon is None:
             raise Exception("Les paramètres renseignés sont incorrects")
- 
+
         criteres = {
             "code_insee": commune.code_insee,
             "id_temps": horizon.id_temps,
