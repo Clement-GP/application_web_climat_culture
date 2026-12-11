@@ -48,6 +48,18 @@ def calculer_moyenne_gel_annuel(donnees_tmin, seuil_gel):
     nb_annees = len(par_annee)
     return round(sum(par_annee.values()) / nb_annees, 2) if nb_annees > 0 else 0
  
+def calculer_moyenne_gdd_annuel(donnees_tmean, t_base_c):
+    if not donnees_tmean or "date" not in donnees_tmean or "t_moy" not in donnees_tmean:
+        return 0
+    par_annee = {}
+    t_base = float(t_base_c)
+    for date_jour, t_moy in zip(donnees_tmean["date"], donnees_tmean["t_moy"]):
+        annee = str(date_jour)[:4]
+        par_annee.setdefault(annee, 0)
+        if t_moy is not None:
+            par_annee[annee] += max(0, float(t_moy) - t_base)
+    nb_annees = len(par_annee)
+    return round(sum(par_annee.values()) / nb_annees, 2) if nb_annees > 0 else 0
  
 def determiner_statut_culture():
     return "TODO" # TODO
@@ -55,11 +67,15 @@ def determiner_statut_culture():
 def recuperer_meteo(commune, horizon):
     position = (commune.latitude, commune.longitude)
     periode = (str(horizon.date_debut), str(horizon.date_fin))
+    HORIZON_PASSE_DEBUT = "2010-01-01"
+    HORIZON_PASSE_FIN = "2020-12-31"
     return {
-        "tmin_passe": clientAPI.recuperer_tmin(*position, "2010-01-01", "2020-12-31"),
+        "tmin_passe": clientAPI.recuperer_tmin(*position, HORIZON_PASSE_DEBUT, HORIZON_PASSE_FIN),
         "tmin": clientAPI.recuperer_tmin(*position, *periode),
-        "tmax_passe": clientAPI.recuperer_tmax(*position, "2010-01-01", "2020-12-31"),
+        "tmax_passe": clientAPI.recuperer_tmax(*position, HORIZON_PASSE_DEBUT, HORIZON_PASSE_FIN),
         "tmax": clientAPI.recuperer_tmax(*position, *periode),
+        "tmoy_passe": clientAPI.recuperer_tmoy(*position, HORIZON_PASSE_DEBUT, HORIZON_PASSE_FIN),
+        "tmoy": clientAPI.recuperer_tmoy(*position, *periode),
     }
 
 _cache_choix = {"donnees": None, "expiration": 0.0} 
@@ -125,6 +141,8 @@ def calculer_projection(code_insee, id_culture, id_temps, proprietaire):
             "moyenne_gel_horizon": indicateur.nb_jours_gel,
             "moyenne_stress_passe": indicateur.nb_jours_stress_thermique_passe,
             "moyenne_stress_horizon": indicateur.nb_jours_stress_thermique,
+            "moyenne_gdd_passe": indicateur.gdd_passe,
+            "moyenne_gdd_horizon": indicateur.gdd,
         }
     finally:
         session.close()
@@ -135,13 +153,14 @@ def _creer_indicateur(session, criteres, commune, culture, horizon):
     meteo = recuperer_meteo(commune, horizon)
     seuil_gel = culture.seuil_gel_c
     seuil_stress = culture.seuil_stress_thermique_c
+    t_base_c = culture.t_base_c
  
     indicateur = Fact_indicateur(
         **criteres,
         nb_jour_gel_passe=calculer_moyenne_gel_annuel(meteo["tmin_passe"], seuil_gel),
         nb_jours_gel=calculer_moyenne_gel_annuel(meteo["tmin"], seuil_gel),
-        gdd_passe=0,  # TODO
-        gdd=0,  # TODO
+        gdd_passe=calculer_moyenne_gdd_annuel(meteo["tmoy_passe"], t_base_c),
+        gdd=calculer_moyenne_gdd_annuel(meteo["tmoy"], t_base_c),
         nb_jours_stress_thermique_passe=calculer_moyenne_stress_annuel(meteo["tmax_passe"], seuil_stress),
         nb_jours_stress_thermique=calculer_moyenne_stress_annuel(meteo["tmax"], seuil_stress),
         bilan_hydrique_passe=0,  # TODO
