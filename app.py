@@ -1,5 +1,5 @@
 from flask import Flask
-from controllers.accueil import accueil_bp, apropos_bp
+from controllers.accueil import accueil_bp
 from controllers.projection import projection_bp
 from config import Config
 
@@ -9,7 +9,6 @@ app.secret_key = Config.get_secret_key()
 
 app.register_blueprint(accueil_bp)
 app.register_blueprint(projection_bp)
-app.register_blueprint(apropos_bp)
     
 if __name__ == "__main__":
     app.run(host='127.0.0.1', port=5000, debug=True)
