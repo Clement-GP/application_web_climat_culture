@@ -280,6 +280,26 @@ class CachedOpenMeteoClient:
             ),
             rafraichir=rafraichir,
         )
+        
+    def recuperer_tmoy(
+        self,
+        latitude: float,
+        longitude: float,
+        date_debut: str,
+        date_fin: str,
+        modele: str = "MRI_AGCM3_2_S",
+        rafraichir: bool = False,
+    ) -> dict[str, list[Any]]:
+        """Récupère les températures moyennes journalières avec mise en cache."""
+        cle = ("recuperer_tmoy", float(latitude), float(longitude),
+               date_debut, date_fin, modele)
+        return self._lire_ou_calculer(
+            cle,
+            lambda: self._client.recuperer_tmoy(
+                latitude, longitude, date_debut, date_fin, modele=modele
+            ),
+            rafraichir=rafraichir,
+        )
 
 
 if __name__ == "__main__":
@@ -289,16 +309,20 @@ if __name__ == "__main__":
         debut = time.time()
         client.recuperer_tmin(43.60, 1.44, "2019-01-01", "2019-12-31")
         client.recuperer_tmax(43.60, 1.44, "2019-01-01", "2019-12-31")
+        client.recuperer_tmoy(43.60, 1.44, "2019-01-01", "2019-12-31")
         duree_1 = time.time() - debut
 
         debut = time.time()
         donnees = client.recuperer_tmin(43.60, 1.44, "2019-01-01", "2019-12-31")
         donnees_max = client.recuperer_tmax(43.60, 1.44, "2019-01-01", "2019-12-31")
+        donnees_moy = client.recuperer_tmoy(43.60, 1.44, "2019-01-01", "2019-12-31")
         duree_2 = time.time() - debut
 
         print(f"Jours récupérés : {len(donnees['date'])}")
         print(f"1er appel : {duree_1:.4f}s | 2e appel (cache mémoire) : {duree_2:.6f}s")
         print(f"Jours récupérés (tmax) : {len(donnees_max['date'])}")
         print(f"1er appel (tmax) : {duree_1:.4f}s | 2e appel (tmax, cache mémoire) : {duree_2:.6f}s")
+        print(f"Jours récupérés (tmoy) : {len(donnees_moy['date'])}")
+        print(f"1er appel (tmoy) : {duree_1:.4f}s | 2e appel (tmoy, cache mémoire) : {duree_2:.6f}s")
     except (OpenMeteoError, ValueError, TypeError) as erreur:
         print(f"Erreur : {erreur}")

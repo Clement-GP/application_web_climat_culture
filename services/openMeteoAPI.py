@@ -360,6 +360,57 @@ class OpenMeteoClient:
 
         return {"date": dates, "t_max": t_max}
 
+    def recuperer_tmoy(
+        self,
+        latitude: float,
+        longitude: float,
+        date_debut: str,
+        date_fin: str,
+        modele: str = "MRI_AGCM3_2_S",
+    ) -> dict[str, list[Any]]:
+        """Récupère les températures moyennes journalières.
+
+        Returns:
+            Un dictionnaire `{"date": [...], "t_moy": [...]}`.
+
+        Raises:
+            ValueError: Si les coordonnées, les dates ou le modèle sont invalides.
+            OpenMeteoError: Si l'API ne renvoie pas de données exploitables.
+        """
+        if not (-90 <= latitude <= 90) or not (-180 <= longitude <= 180):
+            raise ValueError("Coordonnées géographiques invalides.")
+
+        try:
+            debut_iso = date.fromisoformat(date_debut)
+            fin_iso = date.fromisoformat(date_fin)
+        except ValueError as exc:
+            raise ValueError("Les dates doivent être au format 'AAAA-MM-JJ'.") from exc
+
+        if debut_iso > fin_iso:
+            raise ValueError("La date de début doit précéder la date de fin.")
+
+        if not modele or not modele.strip():
+            raise ValueError("Le nom du modèle climatique ne peut pas être vide.")
+
+        donnees = self.requete({
+            "latitude": latitude,
+            "longitude": longitude,
+            "start_date": date_debut,
+            "end_date": date_fin,
+            "models": modele,
+            "daily": "temperature_2m_mean",
+        })
+        daily = donnees.get("daily")
+        if not isinstance(daily, dict) or not daily.get("time"):
+            raise OpenMeteoError("Aucune donnée journalière retournée.")
+
+        dates = daily["time"]
+        t_moy = daily.get("temperature_2m_mean", [])
+        if len(dates) != len(t_moy):
+            raise OpenMeteoError("Le nombre de dates diffère des températures.")
+
+        return {"date": dates, "t_moy": t_moy}
+
 if __name__ == "__main__":
     client = OpenMeteoClient()
     mode = "serveurs dédiés (clé API)" if client.api_key else "API publique"
