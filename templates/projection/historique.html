@@ -82,7 +82,7 @@
                                     <span class="historique-info-label">Verdict</span>
                                     <span class="statut statut-{{ fact_indicateur.verdict }}">{{ fact_indicateur.verdict | replace('_', ' ') }}</span>
                                 </div>
-                                <a class="btn btn-theme historique-action" href="{{ url_for('projection.resultat', commune=fact_indicateur.code_insee, culture=cultures_map.get(fact_indicateur.id_culture, fact_indicateur.id_culture), horizon=fact_indicateur.id_temps) }}">Réaliser à nouveau la recherche</a>
+                                <a class="btn btn-theme historique-action" href="{{ url_for('projection.resultat', commune=fact_indicateur.code_insee, culture=fact_indicateur.id_culture , horizon=fact_indicateur.id_temps) }}">Réaliser à nouveau la recherche</a>
                             </div>
                         </div>
                     </details>
