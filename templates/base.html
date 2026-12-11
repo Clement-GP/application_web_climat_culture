@@ -82,6 +82,22 @@
             </footer>
         </div>
         <script>
+            document.querySelectorAll('.password-toggle').forEach((bouton) => {
+                bouton.addEventListener('click', () => {
+                    const champ = document.getElementById(bouton.getAttribute('aria-controls'));
+                    if (!champ) return;
+
+                    const motDePasseVisible = champ.type === 'text';
+                    champ.type = motDePasseVisible ? 'password' : 'text';
+                    bouton.setAttribute('aria-pressed', String(!motDePasseVisible));
+                    bouton.setAttribute(
+                        'aria-label',
+                        motDePasseVisible ? 'Afficher le mot de passe' : 'Masquer le mot de passe'
+                    );
+                });
+            });
+        </script>
+        <script>
             // Supprime les recherches anonymes lors d'un vrai départ du site.
             // Les navigations internes sont ignorées pour préserver l'historique.
             (() => {
