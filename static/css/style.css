@@ -54,6 +54,13 @@ h1 {
     color: #ffffff;
 }
 
+.btn-connexion:focus,
+.btn-connexion:active,
+.btn-connexion:focus-visible {
+    outline: none !important;
+    box-shadow: none !important;
+}
+
 .nav-bar-icon {
     position: relative;
     top: -2px;
@@ -84,6 +91,13 @@ h1 {
 
 .bouton-accueil {
     background-color: #000000;
+}
+
+.bouton-accueil:focus,
+.bouton-accueil:active,
+.bouton-accueil:focus-visible {
+    outline: none !important;
+    box-shadow: none !important;
 }
 
 .accueil1 {
