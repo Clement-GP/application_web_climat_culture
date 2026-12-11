@@ -153,6 +153,8 @@
                 </canvas>
             </div>
 
+            {% if culture.gdd_maturite_cj is not none %}<p>Cette culture n'as pas </p>{% endif %}
+
             {% set ecart_gdd = moyenne_gdd_horizon - moyenne_gdd_passe %}
 
             {% if moyenne_gdd_passe != 0 %}

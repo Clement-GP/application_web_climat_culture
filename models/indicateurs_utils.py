@@ -60,6 +60,32 @@ def calculer_moyenne_gdd_annuel(donnees_tmean, t_base_c):
             par_annee[annee] += max(0, float(t_moy) - t_base)
     nb_annees = len(par_annee)
     return round(sum(par_annee.values()) / nb_annees, 2) if nb_annees > 0 else 0
+
+def calculer_moyenne_bilan_hydrique_annuel(donnees_eau, kc=1.0):
+    """Bilan hydrique annuel moyen en mm : précipitations utiles − (ET₀ × Kc).
+
+    Valeur négative = déficit hydrique (besoin d'irrigation),
+    valeur positive = excédent.
+    """
+    if (not donnees_eau or "date" not in donnees_eau
+            or "et0" not in donnees_eau or "precip" not in donnees_eau):
+        return 0
+    par_annee = {}
+    kc = float(kc)
+    for date_jour, et0, precip in zip(
+        donnees_eau["date"], donnees_eau["et0"], donnees_eau["precip"]
+    ):
+        annee = str(date_jour)[:4]
+        par_annee.setdefault(annee, 0)
+        if et0 is None or precip is None:
+            continue
+        # Le 1 correspond à l'efficacité présumé de la pluie cad les pluis minime n'ont pas d'impact 
+        # et ne devrait pas compter, ici on considère que la pluie est parfaite 
+        # Le kc correpond aux coefficent cultural de la culture, commen il varie en fonction de sa croissance
+        # il à été décidé de mettre 1 également
+        par_annee[annee] += float(precip) * 1 - float(et0) * kc
+    nb_annees = len(par_annee)
+    return round(sum(par_annee.values()) / nb_annees, 2) if nb_annees > 0 else 0
  
 def determiner_statut_culture():
     return "TODO" # TODO
@@ -76,6 +102,8 @@ def recuperer_meteo(commune, horizon):
         "tmax": clientAPI.recuperer_tmax(*position, *periode),
         "tmoy_passe": clientAPI.recuperer_tmoy(*position, HORIZON_PASSE_DEBUT, HORIZON_PASSE_FIN),
         "tmoy": clientAPI.recuperer_tmoy(*position, *periode),
+        "eau_passe": clientAPI.recuperer_eau(*position, HORIZON_PASSE_DEBUT, HORIZON_PASSE_FIN),
+        "eau": clientAPI.recuperer_eau(*position, *periode),
     }
 
 _cache_choix = {"donnees": None, "expiration": 0.0} 
@@ -163,8 +191,8 @@ def _creer_indicateur(session, criteres, commune, culture, horizon):
         gdd=calculer_moyenne_gdd_annuel(meteo["tmoy"], t_base_c),
         nb_jours_stress_thermique_passe=calculer_moyenne_stress_annuel(meteo["tmax_passe"], seuil_stress),
         nb_jours_stress_thermique=calculer_moyenne_stress_annuel(meteo["tmax"], seuil_stress),
-        bilan_hydrique_passe=0,  # TODO
-        bilan_hydrique=0,  # TODO
+        bilan_hydrique_passe=calculer_moyenne_bilan_hydrique_annuel(meteo["eau_passe"])
+        bilan_hydrique=calculer_moyenne_bilan_hydrique_annuel(meteo["eau"])
         verdict=determiner_statut_culture(),
     )
     session.add(indicateur)
