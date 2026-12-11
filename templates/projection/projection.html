@@ -1,0 +1,264 @@
+{% extends "base.html" %}
+
+{% block titre %}Projection{% endblock %}
+
+{% block contenu %}
+<div class="container projection-page">
+
+    <!-- Barre de filtres -->
+    <section class="projection-filtres-card">
+        <form id="projection-form" class="projection-filtres-form" method="get" action="{{ url_for('projection.resultat') }}">
+            <span class="projection-filtres-label">Filtres :</span>
+
+            <div class="projection-champ">
+                <label for="commune">Commune</label>
+                <input type="text" id="commune" list="communes-list"
+                    placeholder="Selection" autocomplete="off">
+                <input type="hidden" id="commune-insee" name="commune">
+                <datalist id="communes-list">
+                    {% for commune in liste_communes %}
+                        <option value="{{ commune.nom_commune }}" data-insee="{{ commune.code_insee }}"
+                            data-lat="{{ commune.latitude }}" data-lon="{{ commune.longitude }}"></option>
+                    {% endfor %}
+                </datalist>
+            </div>
+
+            <div class="projection-champ">
+                <label for="culture">Culture</label>
+                <select id="culture" name="culture">
+                    <option value="" disabled {% if not request.args.get('culture') %}selected{% endif %}>Selection</option>
+                    {% for culture in liste_cultures %}
+                        <option value="{{ culture.id_culture }}" {% if request.args.get('culture') == culture.nom_culture %}selected{% endif %}>
+                            {{ culture.nom_culture }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="projection-champ projection-champ-dates">
+                <label for="horizon">Horizon</label>
+                <select id="horizon" name="horizon">
+                    <option value="" disabled>Horizon</option>
+                    {% for horizon in liste_horizons %}
+                        <option value="{{ horizon.id_temps }}">
+                            {{ horizon.annee_horizon }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="projection-champ-action">
+                <button type="submit" class="btn-analyser">Analyser</button>
+            </div>
+        </form>
+
+        <p id="message-erreur" class="projection-erreur"></p>
+    </section>
+
+    <!-- Carte, chargée uniquement à la demande -->
+    <section class="projection-card">
+        <button type="button" id="carte-ouvrir" class="btn-analyser">Choisir sur la carte</button>
+        <div id="carte-bloc" hidden>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:1rem; margin-bottom:.75rem;">
+                <button type="button" id="carte-precedent" class="btn-analyser" aria-label="Territoire précédent">&#8249;</button>
+                <h2 id="carte-titre" aria-live="polite" style="margin:0; text-align:center;"></h2>
+                <button type="button" id="carte-suivant" class="btn-analyser" aria-label="Territoire suivant">&#8250;</button>
+            </div>
+            <div id="carte" style="height:480px;"></div>
+            <p id="carte-info" aria-live="polite"></p>
+        </div>
+    </section>
+
+    <section class="projection-card projection-statut-card">
+        <div class="projection-consigne">
+            <h2>Comment fonctionne votre recherche ?</h2>
+            <p>Choisissez une commune pour définir le territoire, une culture et un horizon climatique de 10 ans. L’analyse compare les températures minimales prévues avec le seuil de gel de la culture.</p>
+            <p>Vous obtenez ensuite un verdict de viabilité, une carte et des graphiques. Chaque recherche est conservée temporairement pour vous permettre de consulter votre historique ; elle est supprimée automatiquement si vous n’êtes pas connecté et que votre session expire.</p>
+        </div>
+    </section>
+</div>
+
+<script>
+    document.getElementById("projection-form").addEventListener("submit", function(event) {
+        const commune = document.getElementById("commune").value.trim();
+        const culture = document.getElementById("culture").value;
+        const horizon = document.getElementById("horizon").value;
+        const messageErreur = document.getElementById("message-erreur");
+
+        if (!commune || !culture || !horizon ) {
+            event.preventDefault();
+            messageErreur.textContent = "Veuillez remplir tous les champs avant de valider.";
+            return;
+        }
+
+        messageErreur.textContent = "";
+    });
+</script>
+<script>
+    (function () {
+        const inputVisible = document.getElementById("commune");
+        const inputInsee = document.getElementById("commune-insee");
+        const options = Array.from(document.querySelectorAll("#communes-list option"));
+        const form = inputVisible ? inputVisible.closest("form") : null;
+
+        if (!inputVisible || !inputInsee) return;
+
+        // Construit une correspondance nom_commune -> code_insee
+        const nomVersInsee = new Map();
+        const inseeVersNom = new Map();
+
+        options.forEach((opt) => {
+            const nom = opt.value;
+            const insee = opt.dataset.insee;
+            if (nom && insee) {
+                nomVersInsee.set(nom, insee);
+                inseeVersNom.set(insee, nom);
+            }
+        });
+
+        // Pré-remplissage éventuel si ?commune=CODE_INSEE est présent dans l'URL
+        const params = new URLSearchParams(window.location.search);
+        const inseeInitial = params.get("commune");
+        if (inseeInitial && inseeVersNom.has(inseeInitial)) {
+            inputVisible.value = inseeVersNom.get(inseeInitial);
+            inputInsee.value = inseeInitial;
+        }
+
+        function synchroniserInsee() {
+            const saisie = inputVisible.value.trim();
+            // Conserve le code déjà choisi (communes homonymes)
+            if (inseeVersNom.get(inputInsee.value) === saisie) return;
+            inputInsee.value = nomVersInsee.get(saisie) || "";
+        }
+
+        inputVisible.addEventListener("input", synchroniserInsee);
+        inputVisible.addEventListener("change", synchroniserInsee);
+
+        if (form) {
+            form.addEventListener("submit", function (event) {
+                synchroniserInsee();
+                if (!inputInsee.value) {
+                    event.preventDefault();
+                    const msg = document.getElementById("message-erreur");
+                    if (msg) {
+                        msg.textContent = "Veuillez sélectionner une commune valide dans la liste.";
+                    }
+                }
+            });
+        }
+    })();
+</script>
+<script>
+    (function () {
+        const LEAFLET = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/";
+        // [[sud, ouest], [nord, est]]
+        const TERRITOIRES = [
+            { nom: "France métropolitaine", limites: [[41.2, -5.3], [51.2, 9.7]] },
+            { nom: "Guadeloupe", limites: [[15.8, -61.85], [16.55, -60.95]] },
+            { nom: "Martinique", limites: [[14.35, -61.25], [14.9, -60.8]] },
+            { nom: "Guyane", limites: [[2.1, -54.65], [5.8, -51.55]] },
+            { nom: "La Réunion", limites: [[-21.42, 55.2], [-20.85, 55.85]] },
+            { nom: "Mayotte", limites: [[-13.05, 44.95], [-12.6, 45.35]] },
+        ];
+        const el = (id) => document.getElementById(id);
+        let carte, marqueur, communes = [], index = 0;
+
+        function chargerLeaflet() {
+            const style = document.createElement("link");
+            style.rel = "stylesheet";
+            style.href = LEAFLET + "leaflet.min.css";
+            document.head.appendChild(style);
+
+            const feuille = new Promise((ok, echec) => { style.onload = ok; style.onerror = echec; });
+            const script = new Promise((ok, echec) => {
+                const s = document.createElement("script");
+                s.src = LEAFLET + "leaflet.min.js";
+                s.onload = ok;
+                s.onerror = echec;
+                document.head.appendChild(s);
+            });
+            return Promise.all([feuille, script]);
+        }
+
+        function afficherTerritoire(i) {
+            index = (i + TERRITOIRES.length) % TERRITOIRES.length;
+            const territoire = TERRITOIRES[index];
+            const limites = L.latLngBounds(territoire.limites);
+
+            el("carte-titre").textContent = territoire.nom;
+            marqueur.remove();
+
+            // Lever les anciennes contraintes avant de changer de territoire
+            carte.setMaxBounds(null);
+            carte.setMinZoom(0);
+            carte.fitBounds(limites, { animate: false });
+            carte.setMinZoom(carte.getZoom());
+            carte.setMaxBounds(limites);
+
+            communes = Array.from(document.querySelectorAll("#communes-list option"))
+                .map((o) => ({ nom: o.value, insee: o.dataset.insee, lat: Number(o.dataset.lat), lon: Number(o.dataset.lon) }))
+                .filter((c) => limites.contains([c.lat, c.lon]));
+            el("carte-info").textContent = communes.length
+                ? "Survolez la carte, puis cliquez pour choisir la commune."
+                : "Aucune commune disponible sur ce territoire.";
+        }
+
+        function communeProche({ lat, lng }) {
+            const k = Math.cos(lat * Math.PI / 180);
+            let meilleure = null, min = Infinity;
+            for (const c of communes) {
+                const d = (c.lat - lat) ** 2 + ((c.lon - lng) * k) ** 2;
+                if (d < min) { min = d; meilleure = c; }
+            }
+            return meilleure;
+        }
+
+        function survoler(e) {
+            const commune = communeProche(e.latlng);
+            if (!commune) return null;
+            const texte = document.createElement("span");
+            texte.textContent = commune.nom;
+            marqueur.setLatLng([commune.lat, commune.lon]).addTo(carte);
+            marqueur.setTooltipContent(texte).openTooltip();
+            return commune;
+        }
+
+        function choisir(e) {
+            const commune = survoler(e);
+            if (!commune) return;
+            el("commune-insee").value = commune.insee;
+            el("commune").value = commune.nom;
+            el("message-erreur").textContent = "";
+            el("carte-info").textContent = "Commune sélectionnée : " + commune.nom;
+        }
+
+        el("carte-ouvrir").addEventListener("click", async function () {
+            this.disabled = true;
+            try {
+                await chargerLeaflet();
+            } catch {
+                this.disabled = false;
+                el("message-erreur").textContent = "La carte n’a pas pu être chargée. Réessayez.";
+                return;
+            }
+            this.hidden = true;
+            el("carte-bloc").hidden = false;
+
+            carte = L.map("carte", { zoomSnap: 0.1, maxBoundsViscosity: 1 });
+            L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+                attribution: "&copy; OpenStreetMap",
+            }).addTo(carte);
+            marqueur = L.circleMarker([0, 0], { radius: 7, interactive: false })
+                .bindTooltip("", { permanent: true, direction: "top" });
+
+            afficherTerritoire(0);
+            carte.on("mousemove", survoler);
+            carte.on("click", choisir);
+            carte.on("mouseout", () => marqueur.remove());
+        });
+
+        el("carte-precedent").addEventListener("click", () => afficherTerritoire(index - 1));
+        el("carte-suivant").addEventListener("click", () => afficherTerritoire(index + 1));
+    })();
+</script>
+{% endblock %}

@@ -28,15 +28,24 @@
                             <a class="nav-link" href="{{ url_for('projection.projection') }}">Sélection</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" href="{{ url_for('projection.historique') }}">historique</a>
+                            <a class="nav-link" href="{{ url_for('projection.historique') }}">Historique</a>
                         </li>
                         <li class="nav-item">
-                            <a class="btn btn-connexion" href="#">
+                            {% if current_user.is_authenticated %}
+                            <a class="btn btn-connexion" href="{{ url_for('utilisateur.compte') }}">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" fill="currentColor" class="bi bi-person-fill nav-bar-icon" viewBox="0 0 16 16">
+                                    <path d="M3 14s-1 0-1-1 1-4 6-4 6 3 6 4-1 1-1 1zm5-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6"/>
+                                </svg>
+                                Mon compte
+                            </a>
+                            {% else %}
+                            <a class="btn btn-connexion" href="{{ url_for('utilisateur.formulaireConnexion') }}">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" fill="currentColor" class="bi bi-person-fill nav-bar-icon" viewBox="0 0 16 16">
                                     <path d="M3 14s-1 0-1-1 1-4 6-4 6 3 6 4-1 1-1 1zm5-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6"/>
                                 </svg>
                                 Se connecter
                             </a>
+                            {% endif %}
                         </li>
                     </ul>
                 </div>
@@ -44,6 +53,18 @@
         </nav>
 
         <main>
+            <!-- Message Flash -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show message-flash" role="alert">
+                    {{ message | safe }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+                {% endfor %}
+            {% endif %}
+            {% endwith %}
+
             {% block contenu %}{% endblock %}
         </main>
 
@@ -59,5 +80,59 @@
                 </ul>
             </footer>
         </div>
+        <script>
+            document.querySelectorAll('.password-toggle').forEach((bouton) => {
+                bouton.addEventListener('click', () => {
+                    const champ = document.getElementById(bouton.getAttribute('aria-controls'));
+                    if (!champ) return;
+
+                    const motDePasseVisible = champ.type === 'text';
+                    champ.type = motDePasseVisible ? 'password' : 'text';
+                    bouton.setAttribute('aria-pressed', String(!motDePasseVisible));
+                    bouton.setAttribute(
+                        'aria-label',
+                        motDePasseVisible ? 'Afficher le mot de passe' : 'Masquer le mot de passe'
+                    );
+                });
+            });
+        </script>
+        <script>
+            // Supprime les recherches anonymes lors d'un vrai départ du site.
+            // Les navigations internes sont ignorées pour préserver l'historique.
+            (() => {
+                let navigationInterne = false;
+                let expirationTimer;
+                const sessionExpiree = {{ current_user.is_authenticated | tojson }};
+                const dureeSession = 30 * 60 * 1000;
+                const supprimerSessionAnonyme = () => {
+                    if (!sessionExpiree) {
+                        navigator.sendBeacon('{{ url_for("projection.clear_anonymous_session") }}');
+                    }
+                };
+                const reinitialiserExpiration = () => {
+                    if (sessionExpiree) return;
+                    window.clearTimeout(expirationTimer);
+                    expirationTimer = window.setTimeout(supprimerSessionAnonyme, dureeSession);
+                };
+                ["click", "keydown", "pointermove", "scroll"].forEach((evenement) => {
+                    window.addEventListener(evenement, reinitialiserExpiration, { passive: true });
+                });
+                reinitialiserExpiration();
+                document.querySelectorAll('a[href]').forEach((lien) => {
+                    lien.addEventListener('click', () => {
+                        const url = new URL(lien.href, window.location.href);
+                        navigationInterne = url.origin === window.location.origin;
+                    });
+                });
+                document.querySelectorAll('form').forEach((formulaire) => {
+                    formulaire.addEventListener('submit', () => { navigationInterne = true; });
+                });
+                window.addEventListener('pagehide', () => {
+                    if (!navigationInterne) {
+                        supprimerSessionAnonyme();
+                    }
+                });
+            })();
+        </script>
     </body>
 </html>

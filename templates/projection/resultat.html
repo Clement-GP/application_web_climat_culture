@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+
+{% block titre %}Resultat{% endblock %}
+
+{% block contenu %}
+
+    <!-- Grille principale : Carte à gauche / Résultats et graphiques à droite -->
+    <div class="projection-grid container projection-page">
+
+        <!-- Colonne gauche : Carte du territoire -->
+        <section class="projection-card projection-carte-card">
+            <h2 class="projection-carte-titre">CARTE DU TERRITOIRE :</h2>
+
+            <div id="carte-territoire" class="projection-carte-zone">
+
+            </div>
+
+            <div class="projection-carte-legende">
+                <div class="legende-item">
+                    <span class="legende-point legende-viable"></span>
+                    <span>Viable</span>
+                </div>
+                <div class="legende-item">
+                    <span class="legende-point legende-menacee"></span>
+                    <span>Menacée</span>
+                </div>
+                <div class="legende-item">
+                    <span class="legende-point legende-non-viable"></span>
+                    <span>Non viable</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Colonne droite : Diagnostic + Graphiques -->
+        <div class="projection-colonne-droite">
+
+            <!-- Carte d'état / consigne -->
+            <section class="projection-card">
+                {% if statut_culture is defined and statut_culture %}
+                    <h2 class="projection-statut-titre">
+                        {{ request.args.get('culture', 'Culture') }}
+                    </h2>
+                    <p class="resultat-resume">Sur la période du <strong>{{ periode_debut }}</strong> au <strong>{{ periode_fin }}</strong>, {{ jours_de_gel }} jour(s) de gel ont été détecté(s), pour un seuil de {{ temp_gel }} °C.</p>
+                    {% if statut_culture == "viable" %}
+                        <p>La culture est <strong class="statut statut-viable">viable</strong> : les conditions thermiques analysées sont compatibles avec son développement sur cet horizon.</p>
+                    {% elif statut_culture == "menacee" %}
+                        <p>La culture est <strong class="statut statut-menacee">menacée</strong> : les épisodes de gel peuvent limiter son développement.</p>
+                    {% else %}
+                        <p>La culture est <strong class="statut statut-non-viable">non viable</strong> : les épisodes de gel sont trop fréquents pour les conditions retenues.</p>
+                    {% endif %}
+                {% else %}
+                    <h2>Erreur</h2>
+                {% endif %}
+            </section>
+
+            <section class="projection-card">
+                <h2>Gel et stress thermique : hier et à l’horizon {{ horizon.annee_horizon }}</h2>
+                <p>Nombre moyen de jours par an</p>
+                <div style="position: relative; height: 340px;">
+                    <canvas id="graphe-comparatif" role="img"
+                            aria-label="Gel : {{ moyenne_gel_passe }} jours par an dans le passé, {{ moyenne_gel_horizon }} à l’horizon. Stress thermique : {{ moyenne_stress_passe }} jours par an dans le passé, {{ moyenne_stress_horizon }} à l’horizon."></canvas>
+                </div>
+                <ul>
+                    {% for nom, passe, futur in [
+                        ("Gel", moyenne_gel_passe, moyenne_gel_horizon),
+                        ("Stress thermique", moyenne_stress_passe, moyenne_stress_horizon)
+                    ] %}
+                        {% set ecart = (futur - passe) | round(1) %}
+                        <li><strong>{{ nom }}</strong> : {{ "%+.1f" | format(ecart) }} jour(s) par an</li>
+                    {% endfor %}
+                </ul>
+            </section>
+
+        </div>
+        <section class="projection-card">
+            <a href="{{ url_for('projection.projection') }}" class="btn btn-theme">Réaliser une nouvelle recherche</a>
+        </section>
+    </div>
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const statut_culture_brut = {{ statut_culture | tojson }};
+        const statut_culture_texte = new Map();
+        statut_culture_texte.set("viable", "viable");
+        statut_culture_texte.set("menacee", "menacé");
+        statut_culture_texte.set("non_viable", "non viable");
+
+        document.addEventListener("DOMContentLoaded", function () {
+            const container = document.getElementById("carte-territoire");
+            if (!container || typeof L === "undefined") return;
+
+            const nom = {{ commune.nom_commune | tojson }};
+            const lat = Number({{ commune.latitude | tojson }});
+            const long = Number({{ commune.longitude | tojson }});
+            const hasCoords = Number.isFinite(lat) && Number.isFinite(long);
+
+            // Bornes approximatives de la France métropolitaine
+            const metropoleBounds = L.latLngBounds(
+                [41.0, -5.5], // Sud-Ouest
+                [51.5, 9.8]   // Nord-Est
+            );
+
+            const estEnMetropole = hasCoords && metropoleBounds.contains([lat, long]);
+            const centreInitial = hasCoords && !estEnMetropole
+                ? [lat, long]
+                : [46.603354, 1.888334];
+            const zoomInitial = hasCoords && !estEnMetropole ? 10 : 6;
+
+            const map = L.map("carte-territoire", {
+                center: centreInitial,
+                zoom: zoomInitial,
+                minZoom: 4,
+                maxZoom: 14
+            });
+
+            // Fond de carte OpenStreetMap
+            L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+                attribution: "&copy; OpenStreetMap contributors"
+            }).addTo(map);
+
+            // Contrainte de navigation uniquement si la commune est en métropole (ou par défaut)
+            if (estEnMetropole || !hasCoords) {
+                map.setMaxBounds(metropoleBounds);
+                map.on("drag", function () {
+                    map.panInsideBounds(metropoleBounds, { animate: false });
+                });
+            }
+
+            const couleursStatut = {
+                viable: "#74D14C",
+                menacee: "#F7DA4E",
+                non_viable: "#ECA454"
+            };
+
+            // Fonction utilitaire pour ajouter un marqueur coloré selon le statut
+            function ajouterMarqueur(markerLat, markerLng, markerNom, statut, detail = "") {
+                const couleur = couleursStatut[statut] || "#000000";
+
+                return L.circleMarker([markerLat, markerLng], {
+                    radius: 9,
+                    fillColor: couleur,
+                    color: "#000000",
+                    weight: 1.5,
+                    opacity: 1,
+                    fillOpacity: 0.9
+                })
+                .bindPopup(`<strong>${markerNom}</strong><br>${detail}`)
+                .addTo(map);
+            }
+
+            if (hasCoords) {
+                ajouterMarqueur(lat, long, nom, statut_culture_brut, "Statut : " + statut_culture_texte.get(statut_culture_brut));
+            }
+
+            // Recalcul de la taille si le conteneur change de dimensions (ex: responsive)
+            window.addEventListener("resize", function () {
+                map.invalidateSize();
+            });
+        });
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <script>
+    (() => {
+        const canvas = document.getElementById("graphe-comparatif");
+        const couleurTexte = getComputedStyle(canvas).color;
+    
+        // Affiche la valeur au-dessus de chaque barre
+        const valeurs = {
+            id: "valeurs",
+            afterDatasetsDraw(chart) {
+                const { ctx } = chart;
+                ctx.save();
+                ctx.fillStyle = couleurTexte;
+                ctx.font = "bold 13px sans-serif";
+                ctx.textAlign = "center";
+                chart.data.datasets.forEach((serie, i) => {
+                    if (!chart.isDatasetVisible(i)) return;
+                    chart.getDatasetMeta(i).data.forEach((barre, j) => {
+                        ctx.fillText(serie.data[j].toLocaleString("fr-FR"), barre.x, barre.y - 6);
+                    });
+                });
+                ctx.restore();
+            }
+        };
+    
+        new Chart(canvas, {
+            type: "bar",
+            data: {
+                labels: ["Jours de gel", "Jours de stress thermique"],
+                datasets: [
+                    {
+                        label: "Passé (2010–2020)",
+                        data: {{ [moyenne_gel_passe, moyenne_stress_passe] | tojson }},
+                        backgroundColor: ["#a9cbe3", "#f2c1a0"],
+                        borderRadius: 4
+                    },
+                    {
+                        label: {{ ("Horizon " ~ horizon.annee_horizon) | tojson }},
+                        data: {{ [moyenne_gel_horizon, moyenne_stress_horizon] | tojson }},
+                        backgroundColor: ["#1f6699", "#c2491d"],
+                        borderRadius: 4
+                    }
+                ]
+            },
+            options: {
+                maintainAspectRatio: false,
+                color: couleurTexte,
+                plugins: {
+                    legend: {
+                        position: "bottom",
+                        labels: {
+                            // Pastilles grises : clair = passé, foncé = horizon
+                            generateLabels: (chart) => chart.data.datasets.map((serie, i) => ({
+                                text: serie.label,
+                                fillStyle: i === 0 ? "#c4c4c4" : "#555555",
+                                fontColor: couleurTexte,
+                                lineWidth: 0,
+                                hidden: !chart.isDatasetVisible(i),
+                                datasetIndex: i
+                            }))
+                        }
+                    }
+                },
+                scales: {
+                    x: { ticks: { color: couleurTexte }, grid: { display: false } },
+                    y: { beginAtZero: true, grace: "15%", ticks: { color: couleurTexte } }
+                }
+            },
+            plugins: [valeurs]
+        });
+    })();
+    </script>
+ 
+{% endblock %}
