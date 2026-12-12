@@ -21,6 +21,8 @@ class OpenMeteoClient:
 
     BASE_URL = "https://climate-api.open-meteo.com/v1/climate"
     ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive"
+    MODELE_CLIMAT = "MRI_AGCM3_2_S"
+    MODELE_ARCHIVE = "era5"
     DELAIS_RETRY: tuple[int, ...] = (0, 5, 15, 30)
 
     def __init__(
@@ -230,26 +232,31 @@ class OpenMeteoClient:
             "Quota de requêtes dépassé (HTTP 429) après plusieurs tentatives."
         )
 
-    def recuperer_tmin(
+    def _recuperer_journalier(
         self,
+        variable: str,
+        cle_sortie: str,
         latitude: float,
         longitude: float,
         date_debut: str,
         date_fin: str,
-        modele: str = "MRI_AGCM3_2_S",
+        modele: str | None,
+        archive: bool,
     ) -> dict[str, list[Any]]:
-        """Récupère les températures minimales journalières pour un point et une période.
+        """Valide les arguments puis récupère une série journalière.
 
         Args:
-            latitude: Latitude du point géographique comprise entre -90 et 90.
-            longitude: Longitude du point géographique comprise entre -180 et 180.
+            variable: Nom de la variable journalière Open-Meteo.
+            cle_sortie: Nom de la liste de valeurs dans le dictionnaire renvoyé.
+            latitude: Latitude comprise entre -90 et 90.
+            longitude: Longitude comprise entre -180 et 180.
             date_debut: Date de début au format ISO `AAAA-MM-JJ`.
             date_fin: Date de fin au format ISO `AAAA-MM-JJ`.
-            modele: Identifiant du modèle climatique Open-Meteo.
+            modele: Modèle à interroger, ou `None` pour le modèle par défaut.
+            archive: Si `True`, interroge l'API d'archive (dates passées seulement).
 
         Returns:
-            Un dictionnaire contenant deux listes alignées :
-            `{"date": [...], "t_min": [...]}`.
+            Un dictionnaire `{"date": [...], cle_sortie: [...]}`.
 
         Raises:
             ValueError: Si les coordonnées, les dates ou le modèle sont invalides.
@@ -273,19 +280,27 @@ class OpenMeteoClient:
                 "La date de début doit être antérieure ou égale à la date de fin."
             )
 
-        if not modele or not modele.strip():
+        if archive and fin_iso >= date.today():
+            raise ValueError(
+                "La date pour les données en archive ne peuvent pas être futures"
+            )
+
+        if modele is None:
+            modele = self.MODELE_ARCHIVE if archive else self.MODELE_CLIMAT
+        if not modele.strip():
             raise ValueError("Le nom du modèle climatique ne peut pas être vide.")
 
-        params = {
-            "latitude": latitude,
-            "longitude": longitude,
-            "start_date": date_debut,
-            "end_date": date_fin,
-            "models": modele,
-            "daily": "temperature_2m_min",
-        }
-
-        donnees = self.requete(params)
+        donnees = self.requete(
+            {
+                "latitude": latitude,
+                "longitude": longitude,
+                "start_date": date_debut,
+                "end_date": date_fin,
+                "models": modele,
+                "daily": variable,
+            },
+            self.ARCHIVE_URL if archive else self.BASE_URL,
+        )
         daily = donnees.get("daily")
         if not isinstance(daily, dict) or not daily.get("time"):
             raise OpenMeteoError(
@@ -293,72 +308,49 @@ class OpenMeteoClient:
             )
 
         dates = daily["time"]
-        t_min = daily.get("temperature_2m_min", [])
-        if len(dates) != len(t_min):
+        valeurs = daily.get(variable, [])
+        if len(dates) != len(valeurs):
             raise OpenMeteoError(
-                "Données incohérentes : le nombre de dates diffère des températures."
+                "Données incohérentes : le nombre de dates diffère des valeurs."
             )
 
-        return {"date": dates, "t_min": t_min}
+        return {"date": dates, cle_sortie: valeurs}
 
-    def recuperer_tmax(    
+    def recuperer_tmin(
         self,
         latitude: float,
         longitude: float,
         date_debut: str,
         date_fin: str,
-        modele: str = "MRI_AGCM3_2_S",
+        modele: str | None = None,
+        archive: bool = False,
     ) -> dict[str, list[Any]]:
-        """Récupère les températures maximales journalières pour un point et une période.
+        """Températures minimales journalières : `{"date": [...], "t_min": [...]}`.
 
-        Args:
-            latitude: Latitude du point géographique comprise entre -90 et 90.
-            longitude: Longitude du point géographique comprise entre -180 et 180.
-            date_debut: Date de début au format ISO `AAAA-MM-JJ`.
-            date_fin: Date de fin au format ISO `AAAA-MM-JJ`.
-            modele: Identifiant du modèle climatique Open-Meteo.
-
-        Returns:
-            Un dictionnaire contenant deux listes alignées :
-            `{"date": [...], "t_max": [...]}`.
-
-        Raises:
-            ValueError: Si les coordonnées, les dates ou le modèle sont invalides.
-            OpenMeteoError: Si l'API ne renvoie pas de données exploitables.
+        Voir `_recuperer_journalier` pour les arguments et les exceptions.
         """
-        if not (-90 <= latitude <= 90) or not (-180 <= longitude <= 180):
-            raise ValueError("Coordonnées géographiques invalides (latitude ou longitude hors bornes).")
+        return self._recuperer_journalier(
+            "temperature_2m_min", "t_min",
+            latitude, longitude, date_debut, date_fin, modele, archive,
+        )
 
-        try:
-            debut_iso = date.fromisoformat(date_debut)
-            fin_iso = date.fromisoformat(date_fin)
-        except ValueError as exc:
-            raise ValueError("Les dates doivent respecter le format ISO valide 'AAAA-MM-JJ'.") from exc
+    def recuperer_tmax(
+        self,
+        latitude: float,
+        longitude: float,
+        date_debut: str,
+        date_fin: str,
+        modele: str | None = None,
+        archive: bool = False,
+    ) -> dict[str, list[Any]]:
+        """Températures maximales journalières : `{"date": [...], "t_max": [...]}`.
 
-        if debut_iso > fin_iso:
-            raise ValueError("La date de début doit être antérieure ou égale à la date de fin.")
-
-        if not modele or not modele.strip():
-            raise ValueError("Le nom du modèle climatique ne peut pas être vide.")
-
-        params = {
-            "latitude": latitude,
-            "longitude": longitude,
-            "start_date": date_debut,
-            "end_date": date_fin,
-            "models": modele,
-            "daily": "temperature_2m_max",
-        }
-
-        donnees = self.requete(params)
-        daily = donnees.get("daily")
-        if not isinstance(daily, dict) or not daily.get("time"):
-            raise OpenMeteoError("Aucune donnée journalière retournée (vérifier le modèle ou la période).")
-
-        dates = daily["time"]
-        t_max = daily["temperature_2m_max"]
-
-        return {"date": dates, "t_max": t_max}
+        Voir `_recuperer_journalier` pour les arguments et les exceptions.
+        """
+        return self._recuperer_journalier(
+            "temperature_2m_max", "t_max",
+            latitude, longitude, date_debut, date_fin, modele, archive,
+        )
 
     def recuperer_tmoy(
         self,
@@ -366,104 +358,36 @@ class OpenMeteoClient:
         longitude: float,
         date_debut: str,
         date_fin: str,
-        modele: str = "MRI_AGCM3_2_S",
+        modele: str | None = None,
+        archive: bool = False,
     ) -> dict[str, list[Any]]:
-        """Récupère les températures moyennes journalières.
+        """Températures moyennes journalières : `{"date": [...], "t_moy": [...]}`.
 
-        Returns:
-            Un dictionnaire `{"date": [...], "t_moy": [...]}`.
-
-        Raises:
-            ValueError: Si les coordonnées, les dates ou le modèle sont invalides.
-            OpenMeteoError: Si l'API ne renvoie pas de données exploitables.
+        Voir `_recuperer_journalier` pour les arguments et les exceptions.
         """
-        if not (-90 <= latitude <= 90) or not (-180 <= longitude <= 180):
-            raise ValueError("Coordonnées géographiques invalides.")
+        return self._recuperer_journalier(
+            "temperature_2m_mean", "t_moy",
+            latitude, longitude, date_debut, date_fin, modele, archive,
+        )
 
-        try:
-            debut_iso = date.fromisoformat(date_debut)
-            fin_iso = date.fromisoformat(date_fin)
-        except ValueError as exc:
-            raise ValueError("Les dates doivent être au format 'AAAA-MM-JJ'.") from exc
-
-        if debut_iso > fin_iso:
-            raise ValueError("La date de début doit précéder la date de fin.")
-
-        if not modele or not modele.strip():
-            raise ValueError("Le nom du modèle climatique ne peut pas être vide.")
-
-        donnees = self.requete({
-            "latitude": latitude,
-            "longitude": longitude,
-            "start_date": date_debut,
-            "end_date": date_fin,
-            "models": modele,
-            "daily": "temperature_2m_mean",
-        })
-        daily = donnees.get("daily")
-        if not isinstance(daily, dict) or not daily.get("time"):
-            raise OpenMeteoError("Aucune donnée journalière retournée.")
-
-        dates = daily["time"]
-        t_moy = daily.get("temperature_2m_mean", [])
-        if len(dates) != len(t_moy):
-            raise OpenMeteoError("Le nombre de dates diffère des températures.")
-
-        return {"date": dates, "t_moy": t_moy}
-        
     def recuperer_eau(
         self,
         latitude: float,
         longitude: float,
         date_debut: str,
         date_fin: str,
-        modele: str = "MRI_AGCM3_2_S",
+        modele: str | None = None,
+        archive: bool = False,
     ) -> dict[str, list[Any]]:
-        """Récupère l'ET₀ FAO-56 et les précipitations journalières (en mm).
+        """Précipitations journalières en mm : `{"date": [...], "precip": [...]}`.
 
-        Returns:
-            Un dictionnaire `{"date": [...], "et0": [...], "precip": [...]}`.
-
-        Raises:
-            ValueError: Si les coordonnées, les dates ou le modèle sont invalides.
-            OpenMeteoError: Si l'API ne renvoie pas de données exploitables.
+        Voir `_recuperer_journalier` pour les arguments et les exceptions.
         """
-        if not (-90 <= latitude <= 90) or not (-180 <= longitude <= 180):
-            raise ValueError("Coordonnées géographiques invalides.")
+        return self._recuperer_journalier(
+            "precipitation_sum", "precip",
+            latitude, longitude, date_debut, date_fin, modele, archive,
+        )
 
-        try:
-            debut_iso = date.fromisoformat(date_debut)
-            fin_iso = date.fromisoformat(date_fin)
-        except ValueError as exc:
-            raise ValueError("Les dates doivent être au format 'AAAA-MM-JJ'.") from exc
-
-        if debut_iso > fin_iso:
-            raise ValueError("La date de début doit précéder la date de fin.")
-
-        if not modele or not modele.strip():
-            raise ValueError("Le nom du modèle climatique ne peut pas être vide.")
-
-        donnees = self.requete({
-            "latitude": latitude,
-            "longitude": longitude,
-            "start_date": date_debut,
-            "end_date": date_fin,
-            "models": modele,
-            "daily": "et0_fao_evapotranspiration,precipitation_sum",
-        })
-        daily = donnees.get("daily")
-        if not isinstance(daily, dict) or not daily.get("time"):
-            raise OpenMeteoError("Aucune donnée journalière retournée.")
-
-        dates = daily["time"]
-        et0 = daily.get("et0_fao_evapotranspiration", [])
-        precip = daily.get("precipitation_sum", [])
-        if len(dates) != len(et0) or len(dates) != len(precip):
-            raise OpenMeteoError(
-                "Données incohérentes : le nombre de dates diffère de l'ET₀ ou des précipitations."
-            )
-
-        return {"date": dates, "et0": et0, "precip": precip}
 
 if __name__ == "__main__":
     client = OpenMeteoClient()
@@ -471,15 +395,13 @@ if __name__ == "__main__":
     print(f"Mode : {mode}")
 
     try:
-        resultat = client.recuperer_tmin(43.60, 1.44, "2019-01-01", "2019-12-31")
-        resultat_tmax = client.recuperer_tmax(43.60, 1.44, "2019-01-01", "2019-12-31")
-        print(
-            f"Jours récupérés : {len(resultat['date'])} | "
-            f"Exemple : {resultat['date'][0]} -> {resultat['t_min'][0]} °C"
-        )
-        print(
-            f"Jours récupérés : {len(resultat_tmax['date'])} | "
-            f"Exemple : {resultat_tmax['date'][0]} -> {resultat_tmax['t_max'][0]} °C"
-        )
+        for archive in (False, True):
+            resultat = client.recuperer_tmin(
+                43.60, 1.44, "2019-01-01", "2019-12-31", archive=archive
+            )
+            print(
+                f"{'Archive' if archive else 'Modèle'} : {len(resultat['date'])} jours | "
+                f"{resultat['date'][0]} -> {resultat['t_min'][0]} °C"
+            )
     except (OpenMeteoError, ValueError) as erreur:
         print(f"Échec de la récupération : {erreur}")
