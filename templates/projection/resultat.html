@@ -63,12 +63,15 @@
         </section>
     </div>
 
-    <h2 class="resultat-titre">Ce qui attend la culture en {{ horizon.annee_horizon }}</h2>
-    <p class="resultat-note">
-        <strong>Futur corrigé</strong> : le réel passé, plus l’évolution annoncée par les modèles
-        (leur futur moins leur passé), sans descendre sous zéro. C’est la valeur à retenir, car les
-        chiffres bruts des modèles peuvent être décalés. « Réel passé » vient des données d’archive.
-    </p>
+    <div class="resultat-intro">
+        <h2>Ce qui attend la culture en {{ horizon.annee_horizon }}</h2>
+        <div>
+            <p><strong>Futur corrigé</strong> : le réel passé, plus l’évolution annoncée par les modèles
+            (leur futur moins leur passé), sans descendre sous zéro.</p>
+            <p>C’est la valeur à retenir, car les chiffres bruts des modèles peuvent être décalés.
+            « Réel passé » vient des données d’archive.</p>
+        </div>
+    </div>
 
     <div class="resultat-chiffres">
         {% for nom, unite, reel, passe, futur in [
@@ -88,6 +91,7 @@
     </div>
 
     <div class="resultat-graphes">
+        <div class="resultat-colonne">
         <section class="projection-card">
             <h2>Gel et stress thermique</h2>
             <p>Jours par an. Gel : minimale à {{ culture.seuil_gel_c }} °C ou moins. Stress : maximale au-dessus de {{ culture.seuil_stress_thermique_c }} °C.</p>
@@ -97,17 +101,6 @@
             <details class="resultat-details">
                 <summary>Voir les chiffres détaillés</summary>
                 {{ tableau([("Gel", "j/an", moyenne_gel_reel, moyenne_gel_passe, moyenne_gel_horizon), ("Stress thermique", "j/an", moyenne_stress_reel, moyenne_stress_passe, moyenne_stress_horizon)]) }}
-            </details>
-        </section>
-        <section class="projection-card">
-            <h2>Jours à température optimale</h2>
-            <p>Jours par an dont la moyenne est entre {{ culture.t_opt_min_c }} et {{ culture.t_opt_max_c }} °C.</p>
-            <div class="resultat-canvas">
-                <canvas id="graphe-topt" role="img" aria-label="Jours à température optimale par an"></canvas>
-            </div>
-            <details class="resultat-details">
-                <summary>Voir les chiffres détaillés</summary>
-                {{ tableau([("Température optimale", "j/an", moyenne_topt_reel, moyenne_topt_passe, moyenne_topt_horizon)]) }}
             </details>
         </section>
         <section class="projection-card">
@@ -123,6 +116,19 @@
                 {{ tableau([("GDD", "°C·jour", moyenne_gdd_reel, moyenne_gdd_passe, moyenne_gdd_horizon)]) }}
             </details>
         </section>
+        </div>
+        <div class="resultat-colonne">
+        <section class="projection-card">
+            <h2>Jours à température optimale</h2>
+            <p>Jours par an dont la moyenne est entre {{ culture.t_opt_min_c }} et {{ culture.t_opt_max_c }} °C.</p>
+            <div class="resultat-canvas">
+                <canvas id="graphe-topt" role="img" aria-label="Jours à température optimale par an"></canvas>
+            </div>
+            <details class="resultat-details">
+                <summary>Voir les chiffres détaillés</summary>
+                {{ tableau([("Température optimale", "j/an", moyenne_topt_reel, moyenne_topt_passe, moyenne_topt_horizon)]) }}
+            </details>
+        </section>
         <section class="projection-card">
             <h2>Pluie annuelle</h2>
             <p>La culture a besoin de {{ culture.besoin_eau_mm }} mm d’eau ; la pluie annuelle ne tombe pas forcément pendant sa période de croissance.</p>
@@ -134,6 +140,7 @@
                 {{ tableau([("Pluie", "mm/an", moyenne_bilan_hyd_reel, moyenne_bilan_hyd_passe, moyenne_bilan_hyd_horizon)]) }}
             </details>
         </section>
+        </div>
     </div>
 </div>
 
@@ -164,7 +171,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const halo = L.divIcon({ className: "resultat-halo", iconSize: [60, 60],
             html: '<span style="background:' + couleur + '"></span>' });
         L.marker(position, { icon: halo, interactive: false, keyboard: false }).addTo(carte);
-        L.circleMarker(position, { radius: 9, fillColor: couleur, color: "#000", weight: 1.5, fillOpacity: 0.9 })
+        L.circleMarker(position, { radius: 9, fillColor: couleur, color: "#ffffff", weight: 2.5, fillOpacity: 0.9 })
             .bindPopup(popup)
             .addTo(carte);
         window.addEventListener("resize", () => carte.invalidateSize());
@@ -190,7 +197,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const texte = getComputedStyle(document.getElementById("graphe-risques")).color;
     const noms = ["Réel passé", "Modèles, passé", {{ ("Modèles, " ~ horizon.annee_horizon) | tojson }},
         {{ ("Futur corrigé, " ~ horizon.annee_horizon) | tojson }}];
-    const teintes = ["#6c757d", "#a9cbe3", "#1f6699", "#c2491d"];
+    const teintes = ["#6c757d", "#a9cbe3", "#1f6699", "#6b7d43"];
 
     // Écrit chaque valeur au-dessus de sa barre
     const valeurs = {
@@ -224,7 +231,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 const { ctx, chartArea, scales } = chart;
                 const y = scales.y.getPixelForValue(seuil);
                 ctx.save();
-                ctx.strokeStyle = ctx.fillStyle = "#dc3545";
+                ctx.strokeStyle = "#ECA454";
+                ctx.fillStyle = texte;
+                ctx.lineWidth = 2;
                 ctx.setLineDash([8, 5]);
                 ctx.beginPath();
                 ctx.moveTo(chartArea.left, y);
@@ -247,7 +256,7 @@ document.addEventListener("DOMContentLoaded", () => {
             options: {
                 maintainAspectRatio: false,
                 color: texte,
-                plugins: { legend: { position: "bottom" } },
+                plugins: { legend: { position: "bottom" }, tooltip: { backgroundColor: "#4a5730" } },
                 scales: {
                     x: { ticks: { color: texte }, grid: { display: false } },
                     y: {
