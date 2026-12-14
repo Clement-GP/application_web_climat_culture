@@ -1,235 +1,267 @@
 {% extends "base.html" %}
 
-{% block titre %}Resultat{% endblock %}
+{% block titre %}Résultat{% endblock %}
+
+{% macro tableau(lignes) %}
+<div style="overflow-x: auto;">
+    <table class="table">
+        <thead>
+            <tr>
+                <th scope="col">Indicateur</th>
+                <th scope="col">Réel passé</th>
+                <th scope="col">Modèles, passé</th>
+                <th scope="col">Modèles, {{ horizon.annee_horizon }}</th>
+                <th scope="col">Évolution</th>
+                <th scope="col">Futur corrigé, {{ horizon.annee_horizon }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for nom, unite, reel, passe, futur in lignes %}
+            <tr>
+                <th scope="row">{{ nom }} ({{ unite }})</th>
+                <td>{{ reel }}</td>
+                <td>{{ passe }}</td>
+                <td>{{ futur }}</td>
+                <td>
+                    {{ "%+.2f" | format(futur - passe) }}
+                    {% if passe != 0 %}({{ "%+.0f" | format((futur - passe) / passe * 100) }} %){% endif %}
+                </td>
+                <td><strong>{{ [reel + futur - passe, 0] | max | round(2) }}</strong></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endmacro %}
 
 {% block contenu %}
 
-    <!-- Grille principale : Carte à gauche / Résultats et graphiques à droite -->
-    <div class="projection-grid container projection-page">
+<div class="projection-grid container projection-page">
 
-        <!-- Colonne gauche : Carte du territoire -->
-        <section class="projection-card projection-carte-card">
-            <h2 class="projection-carte-titre">CARTE DU TERRITOIRE :</h2>
-
-            <div id="carte-territoire" class="projection-carte-zone">
-
-            </div>
-
-            <div class="projection-carte-legende">
-                <div class="legende-item">
-                    <span class="legende-point legende-viable"></span>
-                    <span>Viable</span>
-                </div>
-                <div class="legende-item">
-                    <span class="legende-point legende-menacee"></span>
-                    <span>Menacée</span>
-                </div>
-                <div class="legende-item">
-                    <span class="legende-point legende-non-viable"></span>
-                    <span>Non viable</span>
-                </div>
-            </div>
-        </section>
-
-        <!-- Colonne droite : Diagnostic + Graphiques -->
-        <div class="projection-colonne-droite">
-
-            <!-- Carte d'état / consigne -->
-            <section class="projection-card">
-                {% if statut_culture is defined and statut_culture %}
-                    <h2 class="projection-statut-titre">
-                        {{ request.args.get('culture', 'Culture') }}
-                    </h2>
-                    <p class="resultat-resume">Sur la période du <strong>{{ periode_debut }}</strong> au <strong>{{ periode_fin }}</strong>, {{ jours_de_gel }} jour(s) de gel ont été détecté(s), pour un seuil de {{ temp_gel }} °C.</p>
-                    {% if statut_culture == "viable" %}
-                        <p>La culture est <strong class="statut statut-viable">viable</strong> : les conditions thermiques analysées sont compatibles avec son développement sur cet horizon.</p>
-                    {% elif statut_culture == "menacee" %}
-                        <p>La culture est <strong class="statut statut-menacee">menacée</strong> : les épisodes de gel peuvent limiter son développement.</p>
-                    {% else %}
-                        <p>La culture est <strong class="statut statut-non-viable">non viable</strong> : les épisodes de gel sont trop fréquents pour les conditions retenues.</p>
-                    {% endif %}
-                {% else %}
-                    <h2>Erreur</h2>
-                {% endif %}
-            </section>
-
-            <section class="projection-card">
-                <h2>Gel et stress thermique : hier et à l’horizon {{ horizon.annee_horizon }}</h2>
-                <p>Nombre moyen de jours par an</p>
-                <div style="position: relative; height: 340px;">
-                    <canvas id="graphe-comparatif" role="img"
-                            aria-label="Gel : {{ moyenne_gel_passe }} jours par an dans le passé, {{ moyenne_gel_horizon }} à l’horizon. Stress thermique : {{ moyenne_stress_passe }} jours par an dans le passé, {{ moyenne_stress_horizon }} à l’horizon."></canvas>
-                </div>
-                <ul>
-                    {% for nom, passe, futur in [
-                        ("Gel", moyenne_gel_passe, moyenne_gel_horizon),
-                        ("Stress thermique", moyenne_stress_passe, moyenne_stress_horizon)
-                    ] %}
-                        {% set ecart = (futur - passe) | round(1) %}
-                        <li><strong>{{ nom }}</strong> : {{ "%+.1f" | format(ecart) }} jour(s) par an</li>
-                    {% endfor %}
-                </ul>
-            </section>
-
+    <section class="projection-card projection-carte-card">
+        <h2 class="projection-carte-titre">CARTE DU TERRITOIRE :</h2>
+        <div id="carte-territoire" class="projection-carte-zone"></div>
+        <div class="projection-carte-legende">
+            <div class="legende-item"><span class="legende-point legende-viable"></span><span>Viable</span></div>
+            <div class="legende-item"><span class="legende-point legende-menacee"></span><span>Menacée</span></div>
+            <div class="legende-item"><span class="legende-point legende-non-viable"></span><span>Non viable</span></div>
         </div>
+    </section>
+
+    <div class="projection-colonne-droite">
+
         <section class="projection-card">
-            <a href="{{ url_for('projection.projection') }}" class="btn btn-theme">Réaliser une nouvelle recherche</a>
+            <h2 class="projection-statut-titre">
+                {{ commune.nom_commune }} | {{ culture.nom_culture }} | {{ horizon.annee_horizon }}
+            </h2>
+
+            {% if statut_culture == "viable" %}
+                <p>La culture est <strong class="statut statut-viable">viable</strong>.</p>
+            {% elif statut_culture == "menacee" %}
+                <p>La culture est <strong class="statut statut-menacee">menacée</strong>.</p>
+            {% elif statut_culture == "non_viable" %}
+                <p>La culture est <strong class="statut statut-non-viable">non viable</strong>.</p>
+            {% else %}
+                <p>Le statut de la culture n’est pas encore calculé.</p>
+            {% endif %}
+
+            <p>
+                L’horizon couvre la période du {{ horizon.date_debut }} au {{ horizon.date_fin }}.
+                « Réel passé » vient des données d’archive ; les deux autres valeurs sont des
+                moyennes de modèles climatiques. L’évolution compare les modèles entre eux.
+            </p>
+            <p>
+                <strong>Futur corrigé</strong> : le réel passé, plus l’évolution annoncée par les
+                modèles (leur futur moins leur passé), sans descendre sous zéro. C’est la valeur
+                à retenir pour {{ horizon.annee_horizon }}, car les chiffres bruts des modèles
+                peuvent être décalés par rapport à la réalité.
+            </p>
         </section>
+
+        <section class="projection-card">
+            <h2>Gel et stress thermique</h2>
+            <p>
+                Jours par an. Gel : minimale à {{ culture.seuil_gel_c }} °C ou moins.
+                Stress : maximale au-dessus de {{ culture.seuil_stress_thermique_c }} °C.
+            </p>
+            <div style="position: relative; height: 320px;">
+                <canvas id="graphe-risques" role="img" aria-label="Jours de gel et de stress thermique par an"></canvas>
+            </div>
+            {{ tableau([
+                ("Gel", "j/an", moyenne_gel_reel, moyenne_gel_passe, moyenne_gel_horizon),
+                ("Stress thermique", "j/an", moyenne_stress_reel, moyenne_stress_passe, moyenne_stress_horizon),
+            ]) }}
+        </section>
+
+        <section class="projection-card">
+            <h2>Jours à température optimale</h2>
+            <p>Jours par an dont la moyenne est entre {{ culture.t_opt_min_c }} et {{ culture.t_opt_max_c }} °C.</p>
+            <div style="position: relative; height: 300px;">
+                <canvas id="graphe-topt" role="img" aria-label="Jours à température optimale par an"></canvas>
+            </div>
+            {{ tableau([("Température optimale", "j/an", moyenne_topt_reel, moyenne_topt_passe, moyenne_topt_horizon)]) }}
+        </section>
+
+        <section class="projection-card">
+            <h2>Accumulation thermique (GDD)</h2>
+            <p>
+                Degrés-jours cumulés sur l’année civile.
+                {% if culture.gdd_maturite_cj is not none %}
+                    La maturité demande {{ culture.gdd_maturite_cj }} °C·jour.
+                {% else %}
+                    Aucun seuil de maturité n’est renseigné pour cette culture.
+                {% endif %}
+            </p>
+            <div style="position: relative; height: 320px;">
+                <canvas id="graphe-gdd" role="img" aria-label="Degrés-jours de croissance par an"></canvas>
+            </div>
+            {{ tableau([("GDD", "°C·jour", moyenne_gdd_reel, moyenne_gdd_passe, moyenne_gdd_horizon)]) }}
+        </section>
+
+        <section class="projection-card">
+            <h2>Pluie annuelle</h2>
+            <p>
+                Cumul moyen des précipitations. La culture a besoin de {{ culture.besoin_eau_mm }} mm
+                d’eau ; la pluie annuelle ne tombe pas forcément pendant sa période de croissance.
+            </p>
+            <div style="position: relative; height: 320px;">
+                <canvas id="graphe-eau" role="img" aria-label="Pluie annuelle moyenne"></canvas>
+            </div>
+            {{ tableau([("Pluie", "mm/an", moyenne_bilan_hyd_reel, moyenne_bilan_hyd_passe, moyenne_bilan_hyd_horizon)]) }}
+        </section>
+
     </div>
 
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script>
-        const statut_culture_brut = {{ statut_culture | tojson }};
-        const statut_culture_texte = new Map();
-        statut_culture_texte.set("viable", "viable");
-        statut_culture_texte.set("menacee", "menacé");
-        statut_culture_texte.set("non_viable", "non viable");
+    <section class="projection-card">
+        <a href="{{ url_for('projection.projection') }}" class="btn btn-theme">Réaliser une nouvelle recherche</a>
+    </section>
 
-        document.addEventListener("DOMContentLoaded", function () {
-            const container = document.getElementById("carte-territoire");
-            if (!container || typeof L === "undefined") return;
+</div>
 
-            const nom = {{ commune.nom_commune | tojson }};
-            const lat = Number({{ commune.latitude | tojson }});
-            const long = Number({{ commune.longitude | tojson }});
-            const hasCoords = Number.isFinite(lat) && Number.isFinite(long);
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 
-            // Bornes approximatives de la France métropolitaine
-            const metropoleBounds = L.latLngBounds(
-                [41.0, -5.5], // Sud-Ouest
-                [51.5, 9.8]   // Nord-Est
-            );
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const statut = {{ statut_culture | tojson }};
+    const statuts = {
+        viable: ["viable", "#74D14C"],
+        menacee: ["menacée", "#F7DA4E"],
+        non_viable: ["non viable", "#ECA454"]
+    };
+    const [libelle, couleur] = statuts[statut] || ["non calculé", "#999999"];
 
-            const estEnMetropole = hasCoords && metropoleBounds.contains([lat, long]);
-            const centreInitial = hasCoords && !estEnMetropole
-                ? [lat, long]
-                : [46.603354, 1.888334];
-            const zoomInitial = hasCoords && !estEnMetropole ? 10 : 6;
+    if (typeof L !== "undefined") {
+        const position = [{{ commune.latitude | tojson }}, {{ commune.longitude | tojson }}];
+        const carte = L.map("carte-territoire", { center: position, zoom: 9, minZoom: 4, maxZoom: 14 });
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            attribution: "&copy; OpenStreetMap contributors"
+        }).addTo(carte);
 
-            const map = L.map("carte-territoire", {
-                center: centreInitial,
-                zoom: zoomInitial,
-                minZoom: 4,
-                maxZoom: 14
-            });
+        const popup = document.createElement("div");
+        popup.textContent = {{ commune.nom_commune | tojson }} + " : statut " + libelle;
+        L.circleMarker(position, { radius: 9, fillColor: couleur, color: "#000", weight: 1.5, fillOpacity: 0.9 })
+            .bindPopup(popup)
+            .addTo(carte);
+        window.addEventListener("resize", () => carte.invalidateSize());
+    }
 
-            // Fond de carte OpenStreetMap
-            L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-                attribution: "&copy; OpenStreetMap contributors"
-            }).addTo(map);
+    if (typeof Chart === "undefined") return;
 
-            // Contrainte de navigation uniquement si la commune est en métropole (ou par défaut)
-            if (estEnMetropole || !hasCoords) {
-                map.setMaxBounds(metropoleBounds);
-                map.on("drag", function () {
-                    map.panInsideBounds(metropoleBounds, { animate: false });
+    const texte = getComputedStyle(document.getElementById("graphe-risques")).color;
+    const noms = ["Réel passé", "Modèles, passé", {{ ("Modèles, " ~ horizon.annee_horizon) | tojson }},
+        {{ ("Futur corrigé, " ~ horizon.annee_horizon) | tojson }}];
+    const teintes = ["#6c757d", "#a9cbe3", "#1f6699", "#c2491d"];
+
+    // Écrit chaque valeur au-dessus de sa barre
+    const valeurs = {
+        id: "valeurs",
+        afterDatasetsDraw(chart) {
+            const ctx = chart.ctx;
+            ctx.save();
+            ctx.fillStyle = texte;
+            ctx.font = "bold 12px sans-serif";
+            ctx.textAlign = "center";
+            chart.data.datasets.forEach((serie, i) => {
+                if (!chart.isDatasetVisible(i)) return;
+                chart.getDatasetMeta(i).data.forEach((barre, j) => {
+                    ctx.fillText(serie.data[j].toLocaleString("fr-FR"), barre.x, barre.y - 6);
                 });
-            }
-
-            const couleursStatut = {
-                viable: "#74D14C",
-                menacee: "#F7DA4E",
-                non_viable: "#ECA454"
-            };
-
-            // Fonction utilitaire pour ajouter un marqueur coloré selon le statut
-            function ajouterMarqueur(markerLat, markerLng, markerNom, statut, detail = "") {
-                const couleur = couleursStatut[statut] || "#000000";
-
-                return L.circleMarker([markerLat, markerLng], {
-                    radius: 9,
-                    fillColor: couleur,
-                    color: "#000000",
-                    weight: 1.5,
-                    opacity: 1,
-                    fillOpacity: 0.9
-                })
-                .bindPopup(`<strong>${markerNom}</strong><br>${detail}`)
-                .addTo(map);
-            }
-
-            if (hasCoords) {
-                ajouterMarqueur(lat, long, nom, statut_culture_brut, "Statut : " + statut_culture_texte.get(statut_culture_brut));
-            }
-
-            // Recalcul de la taille si le conteneur change de dimensions (ex: responsive)
-            window.addEventListener("resize", function () {
-                map.invalidateSize();
             });
-        });
-    </script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-    <script>
-    (() => {
-        const canvas = document.getElementById("graphe-comparatif");
-        const couleurTexte = getComputedStyle(canvas).color;
-    
-        // Affiche la valeur au-dessus de chaque barre
-        const valeurs = {
-            id: "valeurs",
-            afterDatasetsDraw(chart) {
-                const { ctx } = chart;
+            ctx.restore();
+        }
+    };
+
+    // series : [réel, modèles passé, modèles horizon], une valeur par étiquette
+    function graphe(id, etiquettes, series, unite, seuil = null) {
+        // Méthode des anomalies : réel + (modèles futur − modèles passé)
+        const [reel, passe, futur] = series;
+        const corrige = reel.map((v, j) =>
+            Math.max(0, Math.round((v + futur[j] - passe[j]) * 100) / 100));
+        const ligne = {
+            id: "seuil",
+            afterDraw(chart) {
+                if (seuil === null) return;
+                const { ctx, chartArea, scales } = chart;
+                const y = scales.y.getPixelForValue(seuil);
                 ctx.save();
-                ctx.fillStyle = couleurTexte;
-                ctx.font = "bold 13px sans-serif";
-                ctx.textAlign = "center";
-                chart.data.datasets.forEach((serie, i) => {
-                    if (!chart.isDatasetVisible(i)) return;
-                    chart.getDatasetMeta(i).data.forEach((barre, j) => {
-                        ctx.fillText(serie.data[j].toLocaleString("fr-FR"), barre.x, barre.y - 6);
-                    });
-                });
+                ctx.strokeStyle = ctx.fillStyle = "#dc3545";
+                ctx.setLineDash([8, 5]);
+                ctx.beginPath();
+                ctx.moveTo(chartArea.left, y);
+                ctx.lineTo(chartArea.right, y);
+                ctx.stroke();
+                ctx.textAlign = "right";
+                ctx.fillText("Seuil : " + seuil.toLocaleString("fr-FR") + " " + unite, chartArea.right - 4, y - 6);
                 ctx.restore();
             }
         };
-    
-        new Chart(canvas, {
+
+        new Chart(document.getElementById(id), {
             type: "bar",
             data: {
-                labels: ["Jours de gel", "Jours de stress thermique"],
-                datasets: [
-                    {
-                        label: "Passé (2010–2020)",
-                        data: {{ [moyenne_gel_passe, moyenne_stress_passe] | tojson }},
-                        backgroundColor: ["#a9cbe3", "#f2c1a0"],
-                        borderRadius: 4
-                    },
-                    {
-                        label: {{ ("Horizon " ~ horizon.annee_horizon) | tojson }},
-                        data: {{ [moyenne_gel_horizon, moyenne_stress_horizon] | tojson }},
-                        backgroundColor: ["#1f6699", "#c2491d"],
-                        borderRadius: 4
-                    }
-                ]
+                labels: etiquettes,
+                datasets: [...series, corrige].map((donnees, i) => ({
+                    label: noms[i], data: donnees, backgroundColor: teintes[i], borderRadius: 4
+                }))
             },
             options: {
                 maintainAspectRatio: false,
-                color: couleurTexte,
-                plugins: {
-                    legend: {
-                        position: "bottom",
-                        labels: {
-                            // Pastilles grises : clair = passé, foncé = horizon
-                            generateLabels: (chart) => chart.data.datasets.map((serie, i) => ({
-                                text: serie.label,
-                                fillStyle: i === 0 ? "#c4c4c4" : "#555555",
-                                fontColor: couleurTexte,
-                                lineWidth: 0,
-                                hidden: !chart.isDatasetVisible(i),
-                                datasetIndex: i
-                            }))
-                        }
-                    }
-                },
+                color: texte,
+                plugins: { legend: { position: "bottom" } },
                 scales: {
-                    x: { ticks: { color: couleurTexte }, grid: { display: false } },
-                    y: { beginAtZero: true, grace: "15%", ticks: { color: couleurTexte } }
+                    x: { ticks: { color: texte }, grid: { display: false } },
+                    y: {
+                        beginAtZero: true,
+                        grace: "15%",
+                        suggestedMax: seuil === null ? undefined : seuil * 1.15,
+                        ticks: { color: texte },
+                        title: { display: true, text: unite, color: texte }
+                    }
                 }
             },
-            plugins: [valeurs]
+            plugins: [valeurs, ligne]
         });
-    })();
-    </script>
- 
+    }
+
+    graphe("graphe-risques", ["Gel", "Stress thermique"], [
+        {{ [moyenne_gel_reel, moyenne_stress_reel] | tojson }},
+        {{ [moyenne_gel_passe, moyenne_stress_passe] | tojson }},
+        {{ [moyenne_gel_horizon, moyenne_stress_horizon] | tojson }}
+    ], "j/an");
+
+    graphe("graphe-topt", ["Température optimale"],
+        {{ [[moyenne_topt_reel], [moyenne_topt_passe], [moyenne_topt_horizon]] | tojson }}, "j/an");
+
+    graphe("graphe-gdd", ["GDD annuel moyen"],
+        {{ [[moyenne_gdd_reel], [moyenne_gdd_passe], [moyenne_gdd_horizon]] | tojson }},
+        "°C·jour", {{ culture.gdd_maturite_cj | tojson }});
+
+    graphe("graphe-eau", ["Pluie annuelle moyenne"],
+        {{ [[moyenne_bilan_hyd_reel], [moyenne_bilan_hyd_passe], [moyenne_bilan_hyd_horizon]] | tojson }},
+        "mm/an", {{ culture.besoin_eau_mm | tojson }});
+});
+</script>
+
 {% endblock %}

@@ -8,7 +8,7 @@
         <div>
             <span class="historique-kicker">VOS PROJECTIONS</span>
             <h1 class="historique-titre">Historique de vos recherches</h1>
-            <p class="historique-description">Retrouvez les analyses climatiques enregistrées pour votre compte.</p>
+            <p class="historique-description">Retrouvez les analyses climatiques enregistrées.</p>
         </div>
         <a href="{{ url_for('projection.clear') }}" class="btn-supprimer-donnees">
             <svg class="btn-supprimer-icone" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -22,67 +22,68 @@
         </a>
     </section>
 
-    {% if liste_fact_indicateur != [] %}
+    {% if liste_fact_indicateur %}
         {% set communes_map = dict(liste_communes) %}
         {% set horizons_map = dict(liste_horizon) %}
         {% set cultures_map = dict(liste_culture) %}
-        {% set modeles_map = dict(liste_modele) %}
         <div class="historique-liste">
-            {% for fact_indicateur in liste_fact_indicateur %}
-                <section class="historique-carte" id="fact_indicateur_{{fact_indicateur.id_indicateur}}">
+            {% for recherche in liste_fact_indicateur %}
+                {% set commune = communes_map.get(recherche.code_insee, recherche.code_insee) %}
+                {% set annee = horizons_map.get(recherche.id_temps, recherche.id_temps) %}
+                {% set culture = cultures_map.get(recherche.id_culture, recherche.id_culture) %}
+                <section class="historique-carte" id="recherche_{{ recherche.code_insee }}_{{ recherche.id_temps }}_{{ recherche.id_culture }}">
                     <details>
                         <summary class="historique-summary">
                             <span class="historique-summary-contenu">
                                 <span class="historique-summary-kicker">Projection enregistrée</span>
-                                <span class="historique-summary-titre">{{ communes_map.get(fact_indicateur.code_insee, fact_indicateur.code_insee) }}</span>
-                                <span class="historique-summary-meta">{{ horizons_map.get(fact_indicateur.id_temps, fact_indicateur.id_temps) }} <span aria-hidden="true">·</span> {{ cultures_map.get(fact_indicateur.id_culture, fact_indicateur.id_culture) }}</span>
+                                <span class="historique-summary-titre">{{ commune }}</span>
+                                <span class="historique-summary-meta">{{ annee }} <span aria-hidden="true">·</span> {{ culture }}</span>
                             </span>
                             <span class="historique-summary-chevron" aria-hidden="true">⌄</span>
                         </summary>
                         <div class="historique-details">
-                            <div class="historique-infos">
-                                <div class="historique-info">
-                                    <span class="historique-info-label">Commune</span>
-                                    <strong>{{ communes_map.get(fact_indicateur.code_insee, fact_indicateur.code_insee) }}</strong>
-                                    <span>{{ fact_indicateur.code_insee }}</span>
-                                </div>
-                                <div class="historique-info">
-                                    <span class="historique-info-label">Horizon</span>
-                                    <strong>{{ horizons_map.get(fact_indicateur.id_temps, fact_indicateur.id_temps) }}</strong>
-                                </div>
-                                <div class="historique-info">
-                                    <span class="historique-info-label">Culture</span>
-                                    <strong>{{ cultures_map.get(fact_indicateur.id_culture, fact_indicateur.id_culture) }}</strong>
-                                </div>
-                                <div class="historique-info">
-                                    <span class="historique-info-label">Modèle</span>
-                                    <strong>{{ modeles_map.get(fact_indicateur.id_modele, fact_indicateur.id_modele) }}</strong>
-                                </div>
-                                <div class="historique-info">
-                                    <span class="historique-info-label">Jours de gel</span>
-                                    <strong>{{ fact_indicateur.nb_jours_gel }}</strong>
-                                    <span>jour(s)</span>
-                                </div>
-                                <div class="historique-info">
-                                    <span class="historique-info-label">GDD</span>
-                                    <strong>{{ fact_indicateur.gdd | round(2) }}</strong>
-                                </div>
-                                <div class="historique-info">
-                                    <span class="historique-info-label">Stress thermique</span>
-                                    <strong>{{ fact_indicateur.nb_jours_stress_thermique }}</strong>
-                                    <span>jour(s)</span>
-                                </div>
-                                <div class="historique-info">
-                                    <span class="historique-info-label">Bilan hydrique</span>
-                                    <strong>{{ fact_indicateur.bilan_hydrique | round(2) }}</strong>
-                                </div>
+                            <div style="overflow-x: auto;">
+                                <table class="table">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Indicateur</th>
+                                            <th scope="col">Réel passé</th>
+                                            <th scope="col">Modèles, passé</th>
+                                            <th scope="col">Modèles, {{ annee }}</th>
+                                            <th scope="col">Futur corrigé, {{ annee }}</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for cle, nom in [
+                                            ("gel", "Gel (j/an)"),
+                                            ("stress", "Stress thermique (j/an)"),
+                                            ("topt", "Température optimale (j/an)"),
+                                            ("gdd", "GDD (°C·jour)"),
+                                            ("bilan_hyd", "Pluie (mm/an)")
+                                        ] %}
+                                            {% set reel = recherche["moyenne_" ~ cle ~ "_reel"] %}
+                                            {% set passe = recherche["moyenne_" ~ cle ~ "_passe"] %}
+                                            {% set futur = recherche["moyenne_" ~ cle ~ "_horizon"] %}
+                                            <tr>
+                                                <th scope="row">{{ nom }}</th>
+                                                <td>{{ reel if reel is not none else "—" }}</td>
+                                                <td>{{ passe if passe is not none else "—" }}</td>
+                                                <td>{{ futur if futur is not none else "—" }}</td>
+                                                <td>
+                                                    {% if reel is not none and passe is not none and futur is not none %}
+                                                        <strong>{{ [reel + futur - passe, 0] | max | round(2) }}</strong>
+                                                    {% else %}
+                                                        —
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
                             </div>
+                            <p>Futur corrigé : réel passé + (modèles à l’horizon − modèles sur le passé), au minimum zéro.</p>
                             <div class="historique-actions">
-                                <div class="historique-verdict">
-                                    <span class="historique-info-label">Verdict</span>
-                                    <span class="statut statut-{{ fact_indicateur.verdict }}">{{ fact_indicateur.verdict | replace('_', ' ') }}</span>
-                                </div>
-                                <a class="btn btn-theme historique-action" href="{{ url_for('projection.resultat', commune=fact_indicateur.code_insee, culture=fact_indicateur.id_culture , horizon=fact_indicateur.id_temps) }}">Réaliser à nouveau la recherche</a>
+                                <a class="btn btn-theme historique-action" href="{{ url_for('projection.resultat', commune=recherche.code_insee, culture=recherche.id_culture, horizon=recherche.id_temps) }}">Voir les résultats détaillés</a>
                             </div>
                         </div>
                     </details>
@@ -100,16 +101,8 @@
 </div>
 <script>
     function ouvrirDetailsDepuisAncre() {
-        const hash = window.location.hash;
-        if (!hash || hash.length <= 1) return;
-
-        const cible = document.getElementById(hash.slice(1));
-        if (!cible) return;
-
-        const details = cible.matches("details")
-            ? cible
-            : cible.querySelector("details") || cible.closest("details");
-
+        const cible = document.getElementById(window.location.hash.slice(1));
+        const details = cible && cible.querySelector("details");
         if (details) {
             details.open = true;
             cible.scrollIntoView({ behavior: "smooth", block: "nearest" });

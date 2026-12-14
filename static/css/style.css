@@ -860,3 +860,14 @@ h1 {
         font-size: 0.82rem;
     }
 }
+
+.projection-indicateurs-comparaison {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+}
+
+.projection-indicateur:last-child {
+    margin-left: auto;
+    text-align: right;
+}

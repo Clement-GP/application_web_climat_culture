@@ -8,10 +8,24 @@ import time
 from sqlalchemy.exc import SQLAlchemyError
  
 from models.db import Session
-from models.dimension import Dim_commune, Dim_culture, Dim_temps, Dim_modele, Fact_indicateur, Consultation
+from models.dimension import (
+    Dim_commune, Dim_culture, Dim_temps, Dim_modele,
+    Fact_indicateur, Fact_combinaison, Fact_historique,
+)
 from services.openMeteoAPI import OpenMeteoClient
 from services.cachedOpenMeteoAPI import CachedOpenMeteoClient
  
+ 
+ID_TEMPS_PASSE = 1
+ 
+# Liste des indicateurs
+INDICATEURS = {
+    "gel": "nb_jours_gel",
+    "stress": "nb_jours_stress_thermique",
+    "gdd": "gdd",
+    "topt": "nb_jours_topt",
+    "bilan_hyd": "bilan_hydrique",
+}
  
 clientAPI = CachedOpenMeteoClient(
     OpenMeteoClient(),
@@ -21,7 +35,8 @@ clientAPI = CachedOpenMeteoClient(
  
 class ErreurEnregistrement(Exception):
     """Échec de la sauvegarde d'un indicateur."""
-
+ 
+ 
 def calculer_moyenne_stress_annuel(donnees_tmax, seuil_stress):
     if not donnees_tmax or "date" not in donnees_tmax or "t_max" not in donnees_tmax:
         return 0
@@ -34,7 +49,8 @@ def calculer_moyenne_stress_annuel(donnees_tmax, seuil_stress):
             par_annee[annee] += 1
     nb_annees = len(par_annee)
     return round(sum(par_annee.values()) / nb_annees, 2) if nb_annees > 0 else 0
-
+ 
+ 
 def calculer_moyenne_gel_annuel(donnees_tmin, seuil_gel):
     if not donnees_tmin or "date" not in donnees_tmin or "t_min" not in donnees_tmin:
         return 0
@@ -49,20 +65,80 @@ def calculer_moyenne_gel_annuel(donnees_tmin, seuil_gel):
     return round(sum(par_annee.values()) / nb_annees, 2) if nb_annees > 0 else 0
  
  
+def calculer_moyenne_topt_annuel(donnees_tmean, t_opt_min_c, t_opt_max_c):
+    if not donnees_tmean or "date" not in donnees_tmean or "t_moy" not in donnees_tmean:
+        return 0
+    par_annee = {}
+    t_opt_min = float(t_opt_min_c)
+    t_opt_max = float(t_opt_max_c)
+    for date_jour, t_moy in zip(donnees_tmean["date"], donnees_tmean["t_moy"]):
+        annee = str(date_jour)[:4]
+        par_annee.setdefault(annee, 0)
+        if t_moy is not None and t_opt_min <= t_moy <= t_opt_max:
+            par_annee[annee] += 1
+    nb_annees = len(par_annee)
+    return round(sum(par_annee.values()) / nb_annees, 2) if nb_annees > 0 else 0
+ 
+ 
+def calculer_moyenne_gdd_annuel(donnees_tmean, t_base_c):
+    if not donnees_tmean or "date" not in donnees_tmean or "t_moy" not in donnees_tmean:
+        return 0
+    par_annee = {}
+    t_base = float(t_base_c)
+    for date_jour, t_moy in zip(donnees_tmean["date"], donnees_tmean["t_moy"]):
+        annee = str(date_jour)[:4]
+        par_annee.setdefault(annee, 0)
+        if t_moy is not None:
+            par_annee[annee] += max(0, float(t_moy) - t_base)
+    nb_annees = len(par_annee)
+    return round(sum(par_annee.values()) / nb_annees, 2) if nb_annees > 0 else 0
+ 
+ 
+def calculer_moyenne_pluie_annuelle(donnees_eau):
+    """Pluie annuelle moyenne en mm : somme des précipitations par année."""
+    if not donnees_eau or "date" not in donnees_eau or "precip" not in donnees_eau:
+        return 0
+    par_annee = {}
+    for date_jour, precip in zip(donnees_eau["date"], donnees_eau["precip"]):
+        if precip is None:
+            continue
+        annee = str(date_jour)[:4]
+        par_annee[annee] = par_annee.get(annee, 0) + float(precip)
+    if not par_annee:
+        return 0
+    return round(sum(par_annee.values()) / len(par_annee), 2)
+ 
+ 
 def determiner_statut_culture():
-    return "TODO" # TODO
-
-def recuperer_meteo(commune, horizon):
-    position = (commune.latitude, commune.longitude)
-    periode = (str(horizon.date_debut), str(horizon.date_fin))
-    return {
-        "tmin_passe": clientAPI.recuperer_tmin(*position, "2010-01-01", "2020-12-31"),
-        "tmin": clientAPI.recuperer_tmin(*position, *periode),
-        "tmax_passe": clientAPI.recuperer_tmax(*position, "2010-01-01", "2020-12-31"),
-        "tmax": clientAPI.recuperer_tmax(*position, *periode),
-    }
-
-_cache_choix = {"donnees": None, "expiration": 0.0} 
+    return "TODO"  # TODO
+ 
+ 
+def recuperer_meteo(commune, horizon, modele=None):
+    """Récupère les 4 séries d'une période. modele=None : données réelles (archive)."""
+    args = (
+        commune.latitude, commune.longitude,
+        str(horizon.date_debut), str(horizon.date_fin),
+    )
+    options = {"archive": True} if modele is None else {"modele": modele.nom_modele}
+ 
+    meteo = {}
+    for nom, methode, cle in (
+        ("tmin", clientAPI.recuperer_tmin, "t_min"),
+        ("tmax", clientAPI.recuperer_tmax, "t_max"),
+        ("tmoy", clientAPI.recuperer_tmoy, "t_moy"),
+        ("eau", clientAPI.recuperer_eau, "precip"),
+    ):
+        serie = methode(*args, **options)
+        # Une série vide donnerait un faux "0" et fausserait les moyennes
+        if all(valeur is None for valeur in serie[cle]):
+            source = modele.nom_modele if modele else "archive"
+            raise ValueError(f"Aucune valeur '{cle}' pour {source}")
+        meteo[nom] = serie
+    return meteo
+ 
+ 
+_cache_choix = {"donnees": None, "expiration": 0.0}
+ 
  
 def lister_choix_projection():
     """Retourne les communes, cultures et horizons du formulaire (avec cache)."""
@@ -74,103 +150,168 @@ def lister_choix_projection():
         donnees = {
             "liste_communes": session.query(Dim_commune).all(),
             "liste_cultures": session.query(Dim_culture).all(),
-            "liste_horizons": session.query(Dim_temps).all(),
+            "liste_horizons": session.query(Dim_temps)
+            .where(Dim_temps.id_temps != ID_TEMPS_PASSE).all(),
         }
     finally:
         session.close()
  
     _cache_choix["donnees"] = donnees
-    _cache_choix["expiration"] = time.monotonic() + 600 # secondes (10 minutes)
+    _cache_choix["expiration"] = time.monotonic() + 600  # secondes (10 minutes)
     return donnees
+ 
  
 def vider_cache_choix():
     """À appeler après une modification des communes, cultures ou horizons."""
     _cache_choix["donnees"] = None
  
+ 
 def calculer_projection(code_insee, id_culture, id_temps, proprietaire):
-    """Calcule la projection, l'enregistre et retourne les données à afficher."""
+    """Calcule ou relit la projection, l'enregistre et retourne les valeurs."""
     session = Session()
     try:
-        commune = session.query(Dim_commune).where(Dim_commune.code_insee == code_insee).first()
-        culture = session.query(Dim_culture).where(Dim_culture.id_culture == id_culture).first()
-        horizon = session.query(Dim_temps).where(Dim_temps.id_temps == id_temps).first()
+        commune = session.query(Dim_commune).filter_by(code_insee=code_insee).first()
+        culture = session.query(Dim_culture).filter_by(id_culture=id_culture).first()
+        horizon = session.query(Dim_temps).filter_by(id_temps=id_temps).first()
+        passe = session.query(Dim_temps).filter_by(id_temps=ID_TEMPS_PASSE).first()
+        modeles = session.query(Dim_modele).all()
  
-        if commune is None or culture is None or horizon is None:
-            raise Exception("Les paramètres renseignés sont incorrects")
-
-        criteres = {
-            "code_insee": commune.code_insee,
-            "id_temps": horizon.id_temps,
-            "id_culture": culture.id_culture,
-            "id_modele": 1,  # TODO
-        }
-        # On cherche en base avant tout appel API ou calcul
-        indicateur = session.query(Fact_indicateur).filter_by(**criteres).first()
+        if (commune is None or culture is None or horizon is None
+                or horizon.id_temps == ID_TEMPS_PASSE):
+            raise ValueError("Les paramètres renseignés sont incorrects")
+        if passe is None or not modeles:
+            raise ValueError("La période passée ou les modèles manquent en base")
  
         try:
-            if indicateur is None:
-                indicateur = _creer_indicateur(session, criteres, commune, culture, horizon)
-            _enregistrer_consultation(session, proprietaire, indicateur.id_indicateur)
+            # Passé : données réelles (None) + chaque modèle. Futur : chaque modèle.
+            combi_passe, lignes_passe = _completer_combinaison(
+                session, commune, culture, passe, [None, *modeles]
+            )
+            combi_futur, lignes_futur = _completer_combinaison(
+                session, commune, culture, horizon, modeles
+            )
+            _enregistrer_consultation(session, proprietaire, combi_futur.id_combinaison)
+            resultats = _resumer(lignes_passe, lignes_futur)
             session.commit()
         except SQLAlchemyError as e:
             session.rollback()
             raise ErreurEnregistrement(str(e)) from e
  
+        for objet in (commune, culture, horizon):
+            session.refresh(objet)  # restent lisibles après la fermeture
+ 
         return {
             "commune": commune,
             "culture": culture,
             "horizon": horizon,
-            "statut_culture": indicateur.verdict,
-            "moyenne_gel_passe": indicateur.nb_jour_gel_passe,
-            "moyenne_gel_horizon": indicateur.nb_jours_gel,
-            "moyenne_stress_passe": indicateur.nb_jours_stress_thermique_passe,
-            "moyenne_stress_horizon": indicateur.nb_jours_stress_thermique,
+            "statut_culture": determiner_statut_culture(),
+            **resultats,
         }
     finally:
         session.close()
  
  
-def _creer_indicateur(session, criteres, commune, culture, horizon):
-    """Appelle l'API, calcule les indicateurs et les ajoute en base."""
-    meteo = recuperer_meteo(commune, horizon)
-    seuil_gel = culture.seuil_gel_c
-    seuil_stress = culture.seuil_stress_thermique_c
+def _completer_combinaison(session, commune, culture, periode, modeles):
+    """Retourne la combinaison et ses indicateurs, en créant ce qui manque."""
+    criteres = {
+        "code_insee": commune.code_insee,
+        "id_temps": periode.id_temps,
+        "id_culture": culture.id_culture,
+    }
+    combinaison = session.query(Fact_combinaison).filter_by(**criteres).first()
+    if combinaison is None:
+        combinaison = Fact_combinaison(**criteres)
+        session.add(combinaison)
+        session.flush()  # attribue id_combinaison
  
-    indicateur = Fact_indicateur(
-        **criteres,
-        nb_jour_gel_passe=calculer_moyenne_gel_annuel(meteo["tmin_passe"], seuil_gel),
-        nb_jours_gel=calculer_moyenne_gel_annuel(meteo["tmin"], seuil_gel),
-        gdd_passe=0,  # TODO
-        gdd=0,  # TODO
-        nb_jours_stress_thermique_passe=calculer_moyenne_stress_annuel(meteo["tmax_passe"], seuil_stress),
-        nb_jours_stress_thermique=calculer_moyenne_stress_annuel(meteo["tmax"], seuil_stress),
-        bilan_hydrique_passe=0,  # TODO
-        bilan_hydrique=0,  # TODO
-        verdict=determiner_statut_culture(),
-    )
-    session.add(indicateur)
+    lignes = session.query(Fact_indicateur).filter_by(
+        id_combinaison=combinaison.id_combinaison
+    ).all()
+    deja_calcules = {ligne.id_modele for ligne in lignes}
+ 
+    for modele in modeles:
+        id_modele = None if modele is None else modele.id_modele
+        if id_modele in deja_calcules:
+            continue
+        meteo = recuperer_meteo(commune, periode, modele)
+        ligne = Fact_indicateur(
+            id_combinaison=combinaison.id_combinaison,
+            id_modele=id_modele,
+            nb_jours_gel=calculer_moyenne_gel_annuel(meteo["tmin"], culture.seuil_gel_c),
+            gdd=calculer_moyenne_gdd_annuel(meteo["tmoy"], culture.t_base_c),
+            nb_jours_stress_thermique=calculer_moyenne_stress_annuel(
+                meteo["tmax"], culture.seuil_stress_thermique_c
+            ),
+            nb_jours_topt=calculer_moyenne_topt_annuel(
+                meteo["tmoy"], culture.t_opt_min_c, culture.t_opt_max_c
+            ),
+            bilan_hydrique=calculer_moyenne_pluie_annuelle(meteo["eau"]),
+        )
+        session.add(ligne)
+        lignes.append(ligne)
+ 
     session.flush()
-    return indicateur
+    return combinaison, lignes
  
  
-def _enregistrer_consultation(session, proprietaire, id_indicateur):
-    """Relie l'indicateur à l'utilisateur ou au visiteur, sans doublon."""
-    criteres = {"id_indicateur": id_indicateur, **proprietaire}
-    if session.query(Consultation).filter_by(**criteres).first() is None:
-        session.add(Consultation(**criteres))
+def _resumer(lignes_passe, lignes_futur):
+    """Pour chaque indicateur : réel passé, moyenne des modèles passé et futur."""
+    reel = next((l for l in lignes_passe if l.id_modele is None), None)
+    modeles_passe = [l for l in lignes_passe if l.id_modele is not None]
+    modeles_futur = [l for l in lignes_futur if l.id_modele is not None]
+ 
+    def moyenne(lignes, colonne):
+        if not lignes:
+            return None
+        return round(sum(getattr(l, colonne) for l in lignes) / len(lignes), 2)
+ 
+    resultats = {}
+    for nom, colonne in INDICATEURS.items():
+        resultats[f"moyenne_{nom}_reel"] = getattr(reel, colonne) if reel else None
+        resultats[f"moyenne_{nom}_passe"] = moyenne(modeles_passe, colonne)
+        resultats[f"moyenne_{nom}_horizon"] = moyenne(modeles_futur, colonne)
+    return resultats
+ 
+ 
+def _enregistrer_consultation(session, proprietaire, id_combinaison):
+    """Relie la combinaison à l'utilisateur ou au visiteur, sans doublon."""
+    criteres = {"id_combinaison": id_combinaison, **proprietaire}
+    if session.query(Fact_historique).filter_by(**criteres).first() is None:
+        session.add(Fact_historique(**criteres))
  
  
 def recuperer_historique(proprietaire):
     """Retourne les données nécessaires à la page d'historique."""
     session = Session()
     try:
+        consultations = session.query(Fact_historique).filter_by(**proprietaire).all()
+        historique = []
+        for consultation in consultations:
+            futur = session.query(Fact_combinaison).filter_by(
+                id_combinaison=consultation.id_combinaison
+            ).one()
+            passe = session.query(Fact_combinaison).filter_by(
+                code_insee=futur.code_insee,
+                id_culture=futur.id_culture,
+                id_temps=ID_TEMPS_PASSE,
+            ).first()
+            lignes = {
+                combi.id_combinaison: session.query(Fact_indicateur)
+                .filter_by(id_combinaison=combi.id_combinaison).all()
+                for combi in (passe, futur) if combi is not None
+            }
+            historique.append({
+                "code_insee": futur.code_insee,
+                "id_temps": futur.id_temps,
+                "id_culture": futur.id_culture,
+                **_resumer(
+                    lignes[passe.id_combinaison] if passe else [],
+                    lignes[futur.id_combinaison],
+                ),
+            })
+ 
         return {
-            "liste_fact_indicateur": (
-                session.query(Fact_indicateur)
-                .join(Consultation, Consultation.id_indicateur == Fact_indicateur.id_indicateur)
-                .filter_by(**proprietaire)
-                .all()
-            ),
+            "liste_fact_indicateur": historique,
             "liste_communes": session.query(Dim_commune.code_insee, Dim_commune.nom_commune).all(),
             "liste_horizon": session.query(Dim_temps.id_temps, Dim_temps.annee_horizon).all(),
             "liste_culture": session.query(Dim_culture.id_culture, Dim_culture.nom_culture).all(),
@@ -184,9 +325,9 @@ def supprimer_indicateurs(proprietaire, anonymes_seulement=False):
     """Supprime les consultations du propriétaire ; les indicateurs restent."""
     session = Session()
     try:
-        requete = session.query(Consultation).filter_by(**proprietaire)
+        requete = session.query(Fact_historique).filter_by(**proprietaire)
         if anonymes_seulement:
-            requete = requete.filter(Consultation.identifiant.is_(None))
+            requete = requete.filter(Fact_historique.identifiant.is_(None))
         requete.delete(synchronize_session=False)
         session.commit()
     finally:

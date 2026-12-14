@@ -12,7 +12,7 @@
         </div>
         <div class="account-actions">
             <a class="btn btn-theme w-100" href="{{ url_for('utilisateur.deconnexionUtilisateur') }}">Se déconnecter</a>
-            <a class="btn btn-outline-theme w-100" href="{{ url_for('utilisateur.deconnexionUtilisateur') }}">Changer mon mot de passe</a>
+            <a class="btn btn-outline-theme w-100" href="{{ url_for('utilisateur.formulaireMotDePasse') }}">Changer mon mot de passe</a>
         </div>
         <form method="post" action="{{ url_for('utilisateur.suppressionUtilisateur') }}" class="auth-form account-delete-form">
             <div>
