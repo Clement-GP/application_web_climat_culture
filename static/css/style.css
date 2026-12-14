@@ -876,34 +876,44 @@ h1 {
 /*============= Page résultat ==================*/
 /*==============================================*/
 
-.resultat-page h2 { color: #303030; font-size: 1.2rem; font-weight: 700; }
+.resultat-page { --encre: #4a5730; color: var(--encre); }
+.resultat-page h2 { color: var(--encre); font-size: 1.2rem; font-weight: 700; }
 .resultat-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 1.5rem; }
 
 .resultat-verdict {
-    --etat: #999999;
+    --etat: #e2e2d8;
     display: flex;
     flex-direction: column;
     justify-content: center;
     padding: 2rem;
     border-radius: 16px;
-    background: #303030;
-    color: #ffffff;
+    background: #F1F1E9;
+    border: 1px solid #e2e2d8;
 }
 .resultat-verdict-viable { --etat: #74D14C; }
 .resultat-verdict-menacee { --etat: #F7DA4E; }
 .resultat-verdict-non_viable { --etat: #ECA454; }
-.resultat-verdict h1 { color: #ffffff; margin: 0; overflow-wrap: anywhere; }
+.resultat-verdict h1 { color: var(--encre); margin: 0; overflow-wrap: anywhere; }
 .resultat-lieu { font-size: 1.15rem; margin-bottom: 1.75rem; }
-.resultat-statut { color: var(--etat); font-size: clamp(2.4rem, 4vw, 3.4rem); font-weight: 800; line-height: 1.05; }
+.resultat-statut {
+    align-self: flex-start;
+    padding: 0.5rem 1.1rem;
+    border-radius: 14px;
+    background: var(--etat);
+    color: #3d4727;
+    font-size: clamp(1.6rem, 2.6vw, 2.4rem);
+    font-weight: 800;
+    line-height: 1.15;
+}
 .resultat-jauge { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 1.25rem; }
 .resultat-jauge span { height: 10px; border-radius: 999px; opacity: 0.25; }
 .resultat-jauge span.actif { opacity: 1; box-shadow: 0 0 14px var(--etat); }
 .jauge-viable { background: #74D14C; }
 .jauge-menacee { background: #F7DA4E; }
 .jauge-non_viable { background: #ECA454; }
-.resultat-periode { color: #d4d4cc; font-size: 0.9rem; }
-.resultat-bouton { background: #F1F1E9; color: #303030; font-weight: 600; border-radius: 8px; padding: 0.65rem 1rem; }
-.resultat-bouton:hover, .resultat-bouton:focus-visible { background: #ffffff; color: #303030; }
+.resultat-periode { color: var(--encre); font-size: 0.9rem; }
+.resultat-bouton { background: #6b7d43; color: #ffffff; font-weight: 600; border-radius: 8px; padding: 0.65rem 1rem; }
+.resultat-bouton:hover, .resultat-bouton:focus-visible { background: var(--encre, #4a5730); color: #ffffff; }
 
 .resultat-carte {
     position: relative;
@@ -937,17 +947,29 @@ h1 {
     to { transform: scale(1.4); opacity: 0; }
 }
 
-.resultat-titre { margin: 2.5rem 0 0.5rem; }
-.resultat-note { color: #303030; max-width: 75ch; }
+.resultat-intro {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    align-items: center;
+    gap: 1.5rem;
+    margin: 2rem 0 1.5rem;
+    padding: 1.5rem 2rem;
+    background: #F1F1E9;
+    border-left: 6px solid #6b7d43;
+    border-radius: 16px;
+}
+.resultat-intro h2 { margin: 0; font-size: 1.6rem; line-height: 1.3; }
+.resultat-intro p { max-width: 75ch; margin: 0; }
+.resultat-intro p + p { margin-top: 0.5rem; }
 .resultat-chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
 .resultat-chiffre {
     display: flex;
     flex-direction: column;
     padding: 1.1rem;
     background: #F1F1E9;
-    border-top: 4px solid #c2491d;
+    border-top: 4px solid #6b7d43;
     border-radius: 12px;
-    color: #303030;
+    color: var(--encre);
 }
 .resultat-chiffre h3 { flex: 1; font-size: 0.9rem; font-weight: 600; }
 .resultat-chiffre p { margin: 0; }
@@ -956,11 +978,30 @@ h1 {
 
 .resultat-graphes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
 .resultat-graphes .projection-card { display: flex; flex-direction: column; border-radius: 16px; }
-.resultat-canvas { position: relative; height: 320px; margin-top: auto; }
-.resultat-details { margin-top: 1rem; }
-.resultat-details summary { cursor: pointer; font-weight: 600; color: #303030; margin-bottom: 0.75rem; }
+.resultat-canvas { position: relative; height: 320px; }
+.resultat-colonne { display: flex; flex-direction: column; gap: 1.5rem; }
+/* deux lignes réservées : les graphiques restent alignés d’une colonne à l’autre */
+.resultat-graphes .projection-card > p { line-height: 1.5; min-height: 3em; }
+.resultat-details { position: relative; margin-top: 1rem; }
+.resultat-details summary { cursor: pointer; font-weight: 600; color: var(--encre); margin-bottom: 0.75rem; }
+.resultat-page .table {
+    --bs-table-bg: transparent;
+    --bs-table-color: var(--encre);
+    --bs-table-border-color: #e2e2d8;
+    margin: 0;
+    font-size: 0.9rem;
+}
+.resultat-page .table > :not(:first-child) { border-top-color: #6b7d43; }
+.resultat-carte .leaflet-bar a, .resultat-carte .leaflet-popup-content-wrapper { color: #4a5730; }
 
 @media (max-width: 992px) {
-    .resultat-hero, .resultat-graphes { grid-template-columns: minmax(0, 1fr); }
+    .resultat-hero, .resultat-intro, .resultat-graphes { grid-template-columns: minmax(0, 1fr); }
     .resultat-carte { min-height: 340px; }
+}
+
+@media (max-width: 992px) {
+    .resultat-colonne { display: contents; }
+    .resultat-colonne:last-child > :first-child { order: 1; }
+    .resultat-colonne:first-child > :last-child { order: 2; }
+    .resultat-colonne:last-child > :last-child { order: 3; }
 }
