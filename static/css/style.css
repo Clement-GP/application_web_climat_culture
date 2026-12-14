@@ -871,3 +871,96 @@ h1 {
     margin-left: auto;
     text-align: right;
 }
+
+/*==============================================*/
+/*============= Page résultat ==================*/
+/*==============================================*/
+
+.resultat-page h2 { color: #303030; font-size: 1.2rem; font-weight: 700; }
+.resultat-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 1.5rem; }
+
+.resultat-verdict {
+    --etat: #999999;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 2rem;
+    border-radius: 16px;
+    background: #303030;
+    color: #ffffff;
+}
+.resultat-verdict-viable { --etat: #74D14C; }
+.resultat-verdict-menacee { --etat: #F7DA4E; }
+.resultat-verdict-non_viable { --etat: #ECA454; }
+.resultat-verdict h1 { color: #ffffff; margin: 0; overflow-wrap: anywhere; }
+.resultat-lieu { font-size: 1.15rem; margin-bottom: 1.75rem; }
+.resultat-statut { color: var(--etat); font-size: clamp(2.4rem, 4vw, 3.4rem); font-weight: 800; line-height: 1.05; }
+.resultat-jauge { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 1.25rem; }
+.resultat-jauge span { height: 10px; border-radius: 999px; opacity: 0.25; }
+.resultat-jauge span.actif { opacity: 1; box-shadow: 0 0 14px var(--etat); }
+.jauge-viable { background: #74D14C; }
+.jauge-menacee { background: #F7DA4E; }
+.jauge-non_viable { background: #ECA454; }
+.resultat-periode { color: #d4d4cc; font-size: 0.9rem; }
+.resultat-bouton { background: #F1F1E9; color: #303030; font-weight: 600; border-radius: 8px; padding: 0.65rem 1rem; }
+.resultat-bouton:hover, .resultat-bouton:focus-visible { background: #ffffff; color: #303030; }
+
+.resultat-carte {
+    position: relative;
+    min-height: 460px;
+    overflow: hidden;
+    border: 1px solid #e2e2d8;
+    border-radius: 16px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.12);
+    isolation: isolate;
+}
+#carte-territoire { position: absolute; inset: 0; }
+.resultat-legende {
+    position: absolute;
+    left: 1rem;
+    bottom: 1rem;
+    z-index: 1000;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding: 0.6rem 1rem;
+    border-radius: 999px;
+    background: #ffffff;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+.resultat-halo span { display: block; width: 100%; height: 100%; border-radius: 50%; opacity: 0.35; }
+@media (prefers-reduced-motion: no-preference) {
+    .resultat-halo span { animation: resultat-onde 2s ease-out infinite; }
+}
+@keyframes resultat-onde {
+    from { transform: scale(0.3); opacity: 0.8; }
+    to { transform: scale(1.4); opacity: 0; }
+}
+
+.resultat-titre { margin: 2.5rem 0 0.5rem; }
+.resultat-note { color: #303030; max-width: 75ch; }
+.resultat-chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+.resultat-chiffre {
+    display: flex;
+    flex-direction: column;
+    padding: 1.1rem;
+    background: #F1F1E9;
+    border-top: 4px solid #c2491d;
+    border-radius: 12px;
+    color: #303030;
+}
+.resultat-chiffre h3 { flex: 1; font-size: 0.9rem; font-weight: 600; }
+.resultat-chiffre p { margin: 0; }
+.resultat-valeur { font-size: 2.1rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.resultat-ecart { font-size: 0.8rem; }
+
+.resultat-graphes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+.resultat-graphes .projection-card { display: flex; flex-direction: column; border-radius: 16px; }
+.resultat-canvas { position: relative; height: 320px; margin-top: auto; }
+.resultat-details { margin-top: 1rem; }
+.resultat-details summary { cursor: pointer; font-weight: 600; color: #303030; margin-bottom: 0.75rem; }
+
+@media (max-width: 992px) {
+    .resultat-hero, .resultat-graphes { grid-template-columns: minmax(0, 1fr); }
+    .resultat-carte { min-height: 340px; }
+}
