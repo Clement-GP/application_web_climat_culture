@@ -36,106 +36,131 @@
 
 {% block contenu %}
 
-<div class="projection-grid container projection-page">
+{% set libelles = {"viable": "Viable", "menacee": "Menacée", "non_viable": "Non viable"} %}
+<div class="container projection-page resultat-page">
 
-    <section class="projection-card projection-carte-card">
-        <h2 class="projection-carte-titre">CARTE DU TERRITOIRE :</h2>
-        <div id="carte-territoire" class="projection-carte-zone"></div>
-        <div class="projection-carte-legende">
-            <div class="legende-item"><span class="legende-point legende-viable"></span><span>Viable</span></div>
-            <div class="legende-item"><span class="legende-point legende-menacee"></span><span>Menacée</span></div>
-            <div class="legende-item"><span class="legende-point legende-non-viable"></span><span>Non viable</span></div>
-        </div>
-    </section>
-
-    <div class="projection-colonne-droite">
-
-        <section class="projection-card">
-            <h2 class="projection-statut-titre">
-                {{ commune.nom_commune }} | {{ culture.nom_culture }} | {{ horizon.annee_horizon }}
-            </h2>
-
-            {% if statut_culture == "viable" %}
-                <p>La culture est <strong class="statut statut-viable">viable</strong>.</p>
-            {% elif statut_culture == "menacee" %}
-                <p>La culture est <strong class="statut statut-menacee">menacée</strong>.</p>
-            {% elif statut_culture == "non_viable" %}
-                <p>La culture est <strong class="statut statut-non-viable">non viable</strong>.</p>
-            {% else %}
-                <p>Le statut de la culture n’est pas encore calculé.</p>
-            {% endif %}
-
-            <p>
-                L’horizon couvre la période du {{ horizon.date_debut }} au {{ horizon.date_fin }}.
-                « Réel passé » vient des données d’archive ; les deux autres valeurs sont des
-                moyennes de modèles climatiques. L’évolution compare les modèles entre eux.
-            </p>
-            <p>
-                <strong>Futur corrigé</strong> : le réel passé, plus l’évolution annoncée par les
-                modèles (leur futur moins leur passé), sans descendre sous zéro. C’est la valeur
-                à retenir pour {{ horizon.annee_horizon }}, car les chiffres bruts des modèles
-                peuvent être décalés par rapport à la réalité.
-            </p>
-        </section>
-
-        <section class="projection-card">
-            <h2>Gel et stress thermique</h2>
-            <p>
-                Jours par an. Gel : minimale à {{ culture.seuil_gel_c }} °C ou moins.
-                Stress : maximale au-dessus de {{ culture.seuil_stress_thermique_c }} °C.
-            </p>
-            <div style="position: relative; height: 320px;">
-                <canvas id="graphe-risques" role="img" aria-label="Jours de gel et de stress thermique par an"></canvas>
+    <div class="resultat-hero">
+        <section class="resultat-verdict resultat-verdict-{{ statut_culture }}">
+            <h1>{{ culture.nom_culture }}</h1>
+            <p class="resultat-lieu">à {{ commune.nom_commune }}, en {{ horizon.annee_horizon }}</p>
+            <p class="resultat-statut">{{ libelles.get(statut_culture, "Statut non calculé") }}</p>
+            <div class="resultat-jauge" aria-hidden="true">
+                {% for cle in ["viable", "menacee", "non_viable"] %}
+                    <span class="jauge-{{ cle }} {% if statut_culture == cle %}actif{% endif %}"></span>
+                {% endfor %}
             </div>
-            {{ tableau([
-                ("Gel", "j/an", moyenne_gel_reel, moyenne_gel_passe, moyenne_gel_horizon),
-                ("Stress thermique", "j/an", moyenne_stress_reel, moyenne_stress_passe, moyenne_stress_horizon),
-            ]) }}
+            <p class="resultat-periode">Horizon du {{ horizon.date_debut }} au {{ horizon.date_fin }}</p>
+            <a href="{{ url_for('projection.projection') }}" class="btn resultat-bouton">Réaliser une nouvelle recherche</a>
         </section>
 
-        <section class="projection-card">
-            <h2>Jours à température optimale</h2>
-            <p>Jours par an dont la moyenne est entre {{ culture.t_opt_min_c }} et {{ culture.t_opt_max_c }} °C.</p>
-            <div style="position: relative; height: 300px;">
-                <canvas id="graphe-topt" role="img" aria-label="Jours à température optimale par an"></canvas>
+        <section class="resultat-carte" aria-label="Carte du territoire">
+            <div id="carte-territoire"></div>
+            <div class="resultat-legende">
+                {% for cle, nom in [("viable", "Viable"), ("menacee", "Menacée"), ("non-viable", "Non viable")] %}
+                <div class="legende-item"><span class="legende-point legende-{{ cle }}"></span><span>{{ nom }}</span></div>
+                {% endfor %}
             </div>
-            {{ tableau([("Température optimale", "j/an", moyenne_topt_reel, moyenne_topt_passe, moyenne_topt_horizon)]) }}
         </section>
-
-        <section class="projection-card">
-            <h2>Accumulation thermique (GDD)</h2>
-            <p>
-                Degrés-jours cumulés sur l’année civile.
-                {% if culture.gdd_maturite_cj is not none %}
-                    La maturité demande {{ culture.gdd_maturite_cj }} °C·jour.
-                {% else %}
-                    Aucun seuil de maturité n’est renseigné pour cette culture.
-                {% endif %}
-            </p>
-            <div style="position: relative; height: 320px;">
-                <canvas id="graphe-gdd" role="img" aria-label="Degrés-jours de croissance par an"></canvas>
-            </div>
-            {{ tableau([("GDD", "°C·jour", moyenne_gdd_reel, moyenne_gdd_passe, moyenne_gdd_horizon)]) }}
-        </section>
-
-        <section class="projection-card">
-            <h2>Pluie annuelle</h2>
-            <p>
-                Cumul moyen des précipitations. La culture a besoin de {{ culture.besoin_eau_mm }} mm
-                d’eau ; la pluie annuelle ne tombe pas forcément pendant sa période de croissance.
-            </p>
-            <div style="position: relative; height: 320px;">
-                <canvas id="graphe-eau" role="img" aria-label="Pluie annuelle moyenne"></canvas>
-            </div>
-            {{ tableau([("Pluie", "mm/an", moyenne_bilan_hyd_reel, moyenne_bilan_hyd_passe, moyenne_bilan_hyd_horizon)]) }}
-        </section>
-
     </div>
 
-    <section class="projection-card">
-        <a href="{{ url_for('projection.projection') }}" class="btn btn-theme">Réaliser une nouvelle recherche</a>
-    </section>
+    <div class="resultat-intro">
+        <h2>Ce qui attend la culture en {{ horizon.annee_horizon }}</h2>
+        <div>
+            <p><strong>Futur corrigé</strong> : le réel passé, plus l’évolution annoncée par les modèles
+            (leur futur moins leur passé), sans descendre sous zéro.</p>
+            <p>C’est la valeur à retenir, car les chiffres bruts des modèles peuvent être décalés.
+            « Réel passé » vient des données d’archive.</p>
+        </div>
+    </div>
 
+    <div class="resultat-chiffres">
+        {% for nom, unite, reel, passe, futur in [
+            ("Jours de gel", "j/an", moyenne_gel_reel, moyenne_gel_passe, moyenne_gel_horizon),
+            ("Jours de stress thermique", "j/an", moyenne_stress_reel, moyenne_stress_passe, moyenne_stress_horizon),
+            ("Jours à température optimale", "j/an", moyenne_topt_reel, moyenne_topt_passe, moyenne_topt_horizon),
+            ("Degrés-jours (GDD)", "°C·jour", moyenne_gdd_reel, moyenne_gdd_passe, moyenne_gdd_horizon),
+            ("Pluie annuelle", "mm/an", moyenne_bilan_hyd_reel, moyenne_bilan_hyd_passe, moyenne_bilan_hyd_horizon),
+        ] %}
+        {% set corrige = [reel + futur - passe, 0] | max %}
+        <div class="resultat-chiffre">
+            <h3>{{ nom }}</h3>
+            <p><span class="resultat-valeur" data-valeur="{{ corrige }}">{{ corrige | round(1) }}</span> <small>{{ unite }}</small></p>
+            <p class="resultat-ecart">{{ "%+.1f" | format(corrige - reel) }} par rapport au réel passé</p>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="resultat-onglets" role="tablist" aria-label="Indicateurs détaillés">
+        <button type="button" class="resultat-onglet actif" role="tab" aria-selected="true" aria-controls="detail-gel" data-cible="detail-gel">Gel</button>
+        <button type="button" class="resultat-onglet" role="tab" aria-selected="false" aria-controls="detail-stress" data-cible="detail-stress">Stress thermique</button>
+        <button type="button" class="resultat-onglet" role="tab" aria-selected="false" aria-controls="detail-topt" data-cible="detail-topt">Température optimale</button>
+        <button type="button" class="resultat-onglet" role="tab" aria-selected="false" aria-controls="detail-gdd" data-cible="detail-gdd">GDD</button>
+        <button type="button" class="resultat-onglet" role="tab" aria-selected="false" aria-controls="detail-eau" data-cible="detail-eau">Pluie annuelle</button>
+    </div>
+
+    <div class="resultat-graphes">
+        <div class="resultat-colonne">
+        <section id="detail-gel" class="projection-card resultat-indicateur-detail" role="tabpanel">
+            <h2>Jours de gel</h2>
+            <p>Jours par an avec une température minimale à {{ culture.seuil_gel_c }} °C ou moins.</p>
+            <div class="resultat-canvas">
+                <canvas id="graphe-gel" role="img" aria-label="Jours de gel par an"></canvas>
+            </div>
+            <details class="resultat-details">
+                <summary>Voir les chiffres détaillés</summary>
+                {{ tableau([("Gel", "j/an", moyenne_gel_reel, moyenne_gel_passe, moyenne_gel_horizon)]) }}
+            </details>
+        </section>
+        <section id="detail-gdd" class="projection-card resultat-indicateur-detail" role="tabpanel" hidden>
+            <h2>Accumulation thermique (GDD)</h2>
+            <p>Degrés-jours cumulés sur l’année civile.
+                {% if culture.gdd_maturite_cj is not none %}La maturité demande {{ culture.gdd_maturite_cj }} °C·jour.
+                {% else %}Aucun seuil de maturité n’est renseigné pour cette culture.{% endif %}</p>
+            <div class="resultat-canvas">
+                <canvas id="graphe-gdd" role="img" aria-label="Degrés-jours de croissance par an"></canvas>
+            </div>
+            <details class="resultat-details">
+                <summary>Voir les chiffres détaillés</summary>
+                {{ tableau([("GDD", "°C·jour", moyenne_gdd_reel, moyenne_gdd_passe, moyenne_gdd_horizon)]) }}
+            </details>
+        </section>
+        </div>
+        <div class="resultat-colonne">
+        <section id="detail-stress" class="projection-card resultat-indicateur-detail" role="tabpanel" hidden>
+            <h2>Jours de stress thermique</h2>
+            <p>Jours par an avec une température maximale au-dessus de {{ culture.seuil_stress_thermique_c }} °C.</p>
+            <div class="resultat-canvas">
+                <canvas id="graphe-stress" role="img" aria-label="Jours de stress thermique par an"></canvas>
+            </div>
+            <details class="resultat-details">
+                <summary>Voir les chiffres détaillés</summary>
+                {{ tableau([("Stress thermique", "j/an", moyenne_stress_reel, moyenne_stress_passe, moyenne_stress_horizon)]) }}
+            </details>
+        </section>
+        <section id="detail-topt" class="projection-card resultat-indicateur-detail" role="tabpanel" hidden>
+            <h2>Jours à température optimale</h2>
+            <p>Jours par an dont la moyenne est entre {{ culture.t_opt_min_c }} et {{ culture.t_opt_max_c }} °C.</p>
+            <div class="resultat-canvas">
+                <canvas id="graphe-topt" role="img" aria-label="Jours à température optimale par an"></canvas>
+            </div>
+            <details class="resultat-details">
+                <summary>Voir les chiffres détaillés</summary>
+                {{ tableau([("Température optimale", "j/an", moyenne_topt_reel, moyenne_topt_passe, moyenne_topt_horizon)]) }}
+            </details>
+        </section>
+        <section id="detail-eau" class="projection-card resultat-indicateur-detail" role="tabpanel" hidden>
+            <h2>Pluie annuelle</h2>
+            <p>La culture a besoin de {{ culture.besoin_eau_mm }} mm d’eau ; la pluie annuelle ne tombe pas forcément pendant sa période de croissance.</p>
+            <div class="resultat-canvas">
+                <canvas id="graphe-eau" role="img" aria-label="Pluie annuelle moyenne"></canvas>
+            </div>
+            <details class="resultat-details">
+                <summary>Voir les chiffres détaillés</summary>
+                {{ tableau([("Pluie", "mm/an", moyenne_bilan_hyd_reel, moyenne_bilan_hyd_passe, moyenne_bilan_hyd_horizon)]) }}
+            </details>
+        </section>
+        </div>
+    </div>
 </div>
 
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -154,25 +179,57 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (typeof L !== "undefined") {
         const position = [{{ commune.latitude | tojson }}, {{ commune.longitude | tojson }}];
-        const carte = L.map("carte-territoire", { center: position, zoom: 9, minZoom: 4, maxZoom: 14 });
+        const anime = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const carte = L.map("carte-territoire", { center: position, zoom: anime ? 5 : 10, minZoom: 4, maxZoom: 14, scrollWheelZoom: false });
         L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
             attribution: "&copy; OpenStreetMap contributors"
         }).addTo(carte);
 
         const popup = document.createElement("div");
         popup.textContent = {{ commune.nom_commune | tojson }} + " : statut " + libelle;
-        L.circleMarker(position, { radius: 9, fillColor: couleur, color: "#000", weight: 1.5, fillOpacity: 0.9 })
+        const halo = L.divIcon({ className: "resultat-halo", iconSize: [60, 60],
+            html: '<span style="background:' + couleur + '"></span>' });
+        L.marker(position, { icon: halo, interactive: false, keyboard: false }).addTo(carte);
+        L.circleMarker(position, { radius: 9, fillColor: couleur, color: "#ffffff", weight: 2.5, fillOpacity: 0.9 })
             .bindPopup(popup)
             .addTo(carte);
         window.addEventListener("resize", () => carte.invalidateSize());
+        if (anime) setTimeout(() => carte.flyTo(position, 10, { duration: 2.5 }), 500);
     }
+
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        document.querySelectorAll(".resultat-valeur").forEach(el => {
+            const cible = Number(el.dataset.valeur);
+            let debut;
+            const pas = t => {
+                debut ??= t;
+                const p = Math.min((t - debut) / 1400, 1);
+                el.textContent = (cible * (1 - (1 - p) ** 3)).toLocaleString("fr-FR", { maximumFractionDigits: 1 });
+                if (p < 1) requestAnimationFrame(pas);
+            };
+            requestAnimationFrame(pas);
+        });
+    }
+
+    document.querySelectorAll(".resultat-onglet").forEach((onglet) => {
+        onglet.addEventListener("click", () => {
+            document.querySelectorAll(".resultat-onglet").forEach((element) => {
+                const actif = element === onglet;
+                element.classList.toggle("actif", actif);
+                element.setAttribute("aria-selected", String(actif));
+            });
+            document.querySelectorAll(".resultat-indicateur-detail").forEach((panneau) => {
+                panneau.hidden = panneau.id !== onglet.dataset.cible;
+            });
+        });
+    });
 
     if (typeof Chart === "undefined") return;
 
-    const texte = getComputedStyle(document.getElementById("graphe-risques")).color;
+    const texte = getComputedStyle(document.getElementById("graphe-gel")).color;
     const noms = ["Réel passé", "Modèles, passé", {{ ("Modèles, " ~ horizon.annee_horizon) | tojson }},
         {{ ("Futur corrigé, " ~ horizon.annee_horizon) | tojson }}];
-    const teintes = ["#6c757d", "#a9cbe3", "#1f6699", "#c2491d"];
+    const teintes = ["#6c757d", "#a9cbe3", "#1f6699", "#6b7d43"];
 
     // Écrit chaque valeur au-dessus de sa barre
     const valeurs = {
@@ -206,7 +263,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 const { ctx, chartArea, scales } = chart;
                 const y = scales.y.getPixelForValue(seuil);
                 ctx.save();
-                ctx.strokeStyle = ctx.fillStyle = "#dc3545";
+                ctx.strokeStyle = "#ECA454";
+                ctx.fillStyle = texte;
+                ctx.lineWidth = 2;
                 ctx.setLineDash([8, 5]);
                 ctx.beginPath();
                 ctx.moveTo(chartArea.left, y);
@@ -223,13 +282,14 @@ document.addEventListener("DOMContentLoaded", () => {
             data: {
                 labels: etiquettes,
                 datasets: [...series, corrige].map((donnees, i) => ({
-                    label: noms[i], data: donnees, backgroundColor: teintes[i], borderRadius: 4
+                    label: noms[i], data: donnees, backgroundColor: teintes[i], borderRadius: 6, maxBarThickness: 80
                 }))
             },
             options: {
                 maintainAspectRatio: false,
+                animation: false,
                 color: texte,
-                plugins: { legend: { position: "bottom" } },
+                plugins: { legend: { position: "bottom" }, tooltip: { backgroundColor: "#4a5730" } },
                 scales: {
                     x: { ticks: { color: texte }, grid: { display: false } },
                     y: {
@@ -245,10 +305,16 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    graphe("graphe-risques", ["Gel", "Stress thermique"], [
-        {{ [moyenne_gel_reel, moyenne_stress_reel] | tojson }},
-        {{ [moyenne_gel_passe, moyenne_stress_passe] | tojson }},
-        {{ [moyenne_gel_horizon, moyenne_stress_horizon] | tojson }}
+    graphe("graphe-gel", ["Gel"], [
+        {{ [moyenne_gel_reel] | tojson }},
+        {{ [moyenne_gel_passe] | tojson }},
+        {{ [moyenne_gel_horizon] | tojson }}
+    ], "j/an");
+
+    graphe("graphe-stress", ["Stress thermique"], [
+        {{ [moyenne_stress_reel] | tojson }},
+        {{ [moyenne_stress_passe] | tojson }},
+        {{ [moyenne_stress_horizon] | tojson }}
     ], "j/an");
 
     graphe("graphe-topt", ["Température optimale"],

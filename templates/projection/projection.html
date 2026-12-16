@@ -148,7 +148,7 @@
 
         visibles = communes.filter((c) => limites.contains([c.lat, c.lon]));
         el("carte-info").textContent = visibles.length
-            ? "Survolez la carte, puis cliquez pour choisir la commune."
+            ? ""
             : "Aucune commune disponible sur ce territoire.";
     }
 
