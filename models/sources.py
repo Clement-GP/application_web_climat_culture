@@ -257,3 +257,20 @@ def get_sources_data():
         ]]
     ]
     return sources
+
+def get_technologies_data():
+    # Une technologie par ligne : (nom, url, description)
+    return [
+        ("AlwaysData", "https://www.alwaysdata.com/fr/",
+         "Hébergeur web français sur lequel l'application est déployée."),
+        ("Bootstrap 5", "https://getbootstrap.com/",
+         "Framework CSS et JavaScript utilisé pour créer une interface responsive."),
+        ("Flask", "https://flask.palletsprojects.com/en/stable/",
+         "Micro-framework web Python qui gère les routes et les pages de l'application."),
+        ("Open Meteo API", "https://open-meteo.com/",
+         "API de données météo et climatiques. Les modèles climatiques utilisés sont MRI_AGCM3_2_S et EC_Earth3P_HR."),
+        ("Python", "https://www.python.org/",
+         "Langage de programmation utilisé pour le serveur et le traitement des données."),
+        ("SQLAlchemy", "https://www.sqlalchemy.org/",
+         "Bibliothèque Python permettant de communiquer avec la base de données."),
+    ]

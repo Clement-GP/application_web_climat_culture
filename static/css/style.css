@@ -755,6 +755,11 @@ h1 {
     background-color: #000000 !important;
 }
 
+.techno-badge {
+    border: 0;
+    cursor: pointer;
+}
+
 /* Espacement des colonnes */
 .form-card .row {
     margin-top: 1rem;

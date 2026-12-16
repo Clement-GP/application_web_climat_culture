@@ -1,5 +1,5 @@
 from flask import render_template, Blueprint
-from models.sources import get_sources_data
+from models.sources import (get_sources_data, get_technologies_data)
 
 accueil_bp = Blueprint('accueil', __name__)
 
@@ -10,4 +10,4 @@ def index():
 @accueil_bp.route("/apropos")
 def apropos():
     return render_template("accueil/apropos.html",
-                           sources=get_sources_data())
+                           sources=get_sources_data(), technologies=get_technologies_data(),)
