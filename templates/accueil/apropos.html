@@ -56,16 +56,19 @@
                 </div>
             </div>
         </div>
-
+        
+        <script src="{{ url_for('static', filename='js/apropos.js') }}"></script>        
         <div class="col-md-6 mt-4">
             <h4 class="text-secondary border-bottom pb-2 mb-3">Technologies utilisées</h4>
             <div class="d-flex flex-wrap gap-2 pt-1">
-                <span class="badge bg-dark p-2 fs-6">AlwaysData</span>
-                <span class="badge bg-dark p-2 fs-6">Bootstrap 5</span>
-                <span class="badge bg-dark p-2 fs-6">Flask</span>
-                <span class="badge bg-dark p-2 fs-6">Open Meteo API</span>
-                <span class="badge bg-dark p-2 fs-6">Python</span>
-                <span class="badge bg-dark p-2 fs-6">SQLAlchemy</span>
+                {% for nom, url, description in technologies %}
+                    <button type="button"
+                            class="badge bg-dark p-2 fs-6 techno-badge"
+                            data-bs-title="{{ nom }}"
+                            data-bs-content="<p class='mb-2'>{{ description }}</p><a href='{{ url }}' target='_blank' rel='noopener noreferrer'>Visiter le site</a>">
+                        {{ nom }}
+                    </button>
+                {% endfor %}
             </div>
         </div>
     </div>

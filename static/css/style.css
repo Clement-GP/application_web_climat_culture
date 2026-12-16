@@ -669,6 +669,7 @@ h1 {
 .form-card {
     background-color: #F1F1E9;
     border: 1px solid #e2e2d8;
+    border-left: 4px solid #6b7d43;   /* barre verte */
     border-radius: 12px;
     padding: 2rem;
     margin: 2rem auto;
@@ -752,6 +753,11 @@ h1 {
 
 .form-card .bg-dark:hover {
     background-color: #000000 !important;
+}
+
+.techno-badge {
+    border: 0;
+    cursor: pointer;
 }
 
 /* Espacement des colonnes */
