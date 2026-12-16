@@ -978,11 +978,36 @@ h1 {
 .resultat-valeur { font-size: 2.1rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .resultat-ecart { font-size: 0.8rem; }
 
-.resultat-graphes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+.resultat-onglets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0 0 1rem;
+    padding: 0.35rem;
+    border: 1px solid #e2e2d8;
+    border-radius: 12px;
+    background: #ffffff;
+}
+.resultat-onglet {
+    flex: 1 1 150px;
+    padding: 0.75rem 1rem;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--encre);
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+.resultat-onglet:hover,
+.resultat-onglet:focus-visible { background: #f1f1e9; outline: none; }
+.resultat-onglet.actif { background: #303030; color: #ffffff; }
+.resultat-graphes { display: block; }
+.resultat-colonne { display: contents; }
 .resultat-graphes .projection-card { display: flex; flex-direction: column; border-radius: 16px; }
+.resultat-indicateur-detail[hidden] { display: none; }
+.resultat-indicateur-detail:not([hidden]) { display: flex; }
 .resultat-canvas { position: relative; height: 320px; }
-.resultat-colonne { display: flex; flex-direction: column; gap: 1.5rem; }
-/* deux lignes réservées : les graphiques restent alignés d’une colonne à l’autre */
 .resultat-graphes .projection-card > p { line-height: 1.5; min-height: 3em; }
 .resultat-details { position: relative; margin-top: 1rem; }
 .resultat-details summary { cursor: pointer; font-weight: 600; color: var(--encre); margin-bottom: 0.75rem; }
@@ -997,13 +1022,6 @@ h1 {
 .resultat-carte .leaflet-bar a, .resultat-carte .leaflet-popup-content-wrapper { color: #4a5730; }
 
 @media (max-width: 992px) {
-    .resultat-hero, .resultat-intro, .resultat-graphes { grid-template-columns: minmax(0, 1fr); }
+    .resultat-hero, .resultat-intro { grid-template-columns: minmax(0, 1fr); }
     .resultat-carte { min-height: 340px; }
-}
-
-@media (max-width: 992px) {
-    .resultat-colonne { display: contents; }
-    .resultat-colonne:last-child > :first-child { order: 1; }
-    .resultat-colonne:first-child > :last-child { order: 2; }
-    .resultat-colonne:last-child > :last-child { order: 3; }
 }
