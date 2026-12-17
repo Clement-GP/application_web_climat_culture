@@ -2,6 +2,7 @@ from flask_login import LoginManager, UserMixin, login_user, current_user
 from models.db import Session
 from models.dimension import Utilisateur as DBUtilisateur
 from utils.MotDePasse import MotDePasse
+from datetime import date
 
 login_manager = LoginManager()
 
@@ -30,6 +31,9 @@ class UtilisateurConnecte(UserMixin):
             return False
 
         login_user(cls(identifiant))
+        with Session() as session:
+            row.dernierederniere_activite = date.today()
+            session.commit()
         return True
 
     @classmethod

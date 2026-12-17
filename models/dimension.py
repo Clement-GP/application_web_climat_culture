@@ -2,7 +2,7 @@
 Module contenant les classes de dimension et de faits pour la base de données.
 """
  
-from sqlalchemy import Column, Float, ForeignKey, Integer, String, UniqueConstraint
+from sqlalchemy import Column, Float, ForeignKey, Integer, String, UniqueConstraint, DATE
 from sqlalchemy.orm import declarative_base
  
 Base = declarative_base()
@@ -102,6 +102,7 @@ class Utilisateur(Base):
  
     identifiant = Column(String(32), primary_key=True, nullable=False)
     mdp = Column(String(100), nullable=False)
+    derniere_activite = Column(DATE, nullable=False) 	
  
     def __repr__(self):
         return f"{self.identifiant}"
