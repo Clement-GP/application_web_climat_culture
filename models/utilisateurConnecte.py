@@ -21,19 +21,19 @@ class UtilisateurConnecte(UserMixin):
     @classmethod
     def connexion(cls, identifiant: str, mdp: str) -> bool:
         with Session() as session:
-            row = (
-                session.query(DBUtilisateur.mdp)
+            utilisateur = (
+                session.query(DBUtilisateur)
                 .filter(DBUtilisateur.identifiant == identifiant)
                 .first()
             )
 
-        if row is None or not MotDePasse.verifier(mdp, row.mdp):
-            return False
+            if utilisateur is None or not MotDePasse.verifier(mdp, utilisateur.mdp):
+                return False
+
+            utilisateur.derniere_activite = date.today()
+            session.commit()
 
         login_user(cls(identifiant))
-        with Session() as session:
-            row.dernierederniere_activite = date.today()
-            session.commit()
         return True
 
     @classmethod

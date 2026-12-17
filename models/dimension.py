@@ -71,9 +71,9 @@ class Fact_combinaison(Base):
     __table_args__ = (UniqueConstraint("code_insee", "id_temps", "id_culture"),)
  
     id_combinaison = Column(Integer, primary_key=True, autoincrement=True)
-    code_insee = Column(String(10), ForeignKey("dim_commune.code_insee"), nullable=False)
-    id_temps = Column(Integer, ForeignKey("dim_temps.id_temps"), nullable=False)
-    id_culture = Column(Integer, ForeignKey("dim_culture.id_culture"), nullable=False)
+    code_insee = Column(String(10), ForeignKey("dim_commune.code_insee", ondelete="CASCADE", name="fk_comb_commune"), nullable=False)
+    id_temps = Column(Integer, ForeignKey("dim_temps.id_temps", ondelete="CASCADE", name="fk_comb_temps"), nullable=False)
+    id_culture = Column(Integer, ForeignKey("dim_culture.id_culture", ondelete="CASCADE", name="fk_comb_culture"), nullable=False)
  
  
 class Fact_indicateur(Base):
@@ -82,10 +82,8 @@ class Fact_indicateur(Base):
     __table_args__ = (UniqueConstraint("id_combinaison", "id_modele"),)
  
     id_indicateur = Column(Integer, primary_key=True, autoincrement=True)
-    id_combinaison = Column(
-        Integer, ForeignKey("fact_combinaison.id_combinaison"), nullable=False
-    )
-    id_modele = Column(Integer, ForeignKey("dim_modele.id_modele"), nullable=True)
+    id_combinaison = Column(Integer, ForeignKey("fact_combinaison.id_combinaison", ondelete="CASCADE", name="fk_ind_comb"), nullable=False)
+    id_modele = Column(Integer, ForeignKey("dim_modele.id_modele", ondelete="CASCADE", name="fk_ind_modele"), nullable=True)
     nb_jours_gel = Column(Float, nullable=False)
     gdd = Column(Float, nullable=False)
     nb_jours_stress_thermique = Column(Float, nullable=False)
@@ -114,10 +112,8 @@ class Fact_historique(Base):
  
     id_consultation = Column(Integer, primary_key=True, autoincrement=True)
     id_session = Column(String(32), nullable=True)
-    identifiant = Column(String(32), ForeignKey("utilisateur.identifiant"), nullable=True)
-    id_combinaison = Column(
-        Integer, ForeignKey("fact_combinaison.id_combinaison"), nullable=False
-    )
+    identifiant = Column(String(32), ForeignKey("utilisateur.identifiant", ondelete="CASCADE", name="fk_hist_utilisateur"), nullable=True)
+    id_combinaison = Column(Integer, ForeignKey("fact_combinaison.id_combinaison", ondelete="CASCADE", name="fk_hist_comb"), nullable=False)
  
     def __repr__(self):
         return f"{self.id_session}/{self.identifiant} : {self.id_combinaison}"

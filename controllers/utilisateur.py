@@ -3,7 +3,7 @@ from flask_login import login_required, logout_user, current_user
 from models.utilisateur_utils import (
     creer_utilisateur, changer_mot_de_passe, supprimer_utilisateur,
 )
-from utils.utilisateurConnecte import UtilisateurConnecte
+from models.utilisateurConnecte import UtilisateurConnecte
  
 utilisateur_bp = Blueprint('utilisateur', __name__)
   
