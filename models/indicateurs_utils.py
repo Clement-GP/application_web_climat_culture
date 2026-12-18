@@ -393,6 +393,32 @@ def recuperer_historique(proprietaire):
         session.close()
 
 
+def actualiser_indicateurs(code_insee, id_culture, id_temps):
+    """Supprime les lignes de `fact_indicateur` liées à une projection pour forcer leur recalcul."""
+    session = Session()
+    try:
+        combinaisons = session.query(Fact_combinaison).filter(
+            Fact_combinaison.code_insee == code_insee,
+            Fact_combinaison.id_culture == id_culture,
+            Fact_combinaison.id_temps.in_([ID_TEMPS_PASSE, id_temps]),
+        ).all()
+
+        ids_combinaisons = [c.id_combinaison for c in combinaisons]
+        if ids_combinaisons:
+            session.query(Fact_indicateur).filter(
+                Fact_indicateur.id_combinaison.in_(ids_combinaisons)
+            ).delete(synchronize_session=False)
+            session.commit()
+
+        if hasattr(clientAPI, "vider_cache"):
+            clientAPI.vider_cache()
+    except SQLAlchemyError as e:
+        session.rollback()
+        raise ErreurEnregistrement(str(e)) from e
+    finally:
+        session.close()
+
+
 def supprimer_indicateurs(proprietaire, anonymes_seulement=False):
     """Supprime les consultations du propriétaire ; les indicateurs restent."""
     session = Session()
