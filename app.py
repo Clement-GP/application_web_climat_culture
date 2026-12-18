@@ -1,5 +1,5 @@
 from flask import Flask
-from utils.utilisateurConnecte import login_manager
+from models.utilisateurConnecte import login_manager
 from controllers.accueil import accueil_bp
 from controllers.projection import projection_bp
 from controllers.utilisateur import utilisateur_bp
@@ -11,7 +11,7 @@ app.config["PERMANENT_SESSION_LIFETIME"] = Config.ANONYMOUS_SESSION_TIMEOUT_MINU
 
 login_manager.init_app(app)
 login_manager.login_view = "utilisateur.formulaireUtilisateur"  # type: ignore
-
+    
 app.register_blueprint(accueil_bp)
 app.register_blueprint(projection_bp)
 app.register_blueprint(utilisateur_bp)

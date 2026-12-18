@@ -2,6 +2,12 @@
 
 {% block titre %}Résultat{% endblock %}
 
+{# Affiche une fourchette "min à max" (ou une seule valeur si identiques) #}
+{% macro plage(valeurs, fmt="%.2f") %}
+    {%- set lo = valeurs | min -%}{%- set hi = valeurs | max -%}
+    {{ fmt | format(lo) }}{% if lo != hi %} à {{ fmt | format(hi) }}{% endif %}
+{%- endmacro %}
+
 {% macro tableau(lignes) %}
 <div style="overflow-x: auto;">
     <table class="table">
@@ -16,17 +22,19 @@
             </tr>
         </thead>
         <tbody>
-            {% for nom, unite, reel, passe, futur in lignes %}
+            {% for nom, unite, reel, modeles in lignes %}
+            {% set evols = [] %}{% set corriges = [] %}
+            {% for m in modeles %}
+                {% set _ = evols.append(m.horizon - m.passe) %}
+                {% set _ = corriges.append([reel + m.horizon - m.passe, 0] | max) %}
+            {% endfor %}
             <tr>
                 <th scope="row">{{ nom }} ({{ unite }})</th>
                 <td>{{ reel }}</td>
-                <td>{{ passe }}</td>
-                <td>{{ futur }}</td>
-                <td>
-                    {{ "%+.2f" | format(futur - passe) }}
-                    {% if passe != 0 %}({{ "%+.0f" | format((futur - passe) / passe * 100) }} %){% endif %}
-                </td>
-                <td><strong>{{ [reel + futur - passe, 0] | max | round(2) }}</strong></td>
+                <td>{{ plage(modeles | map(attribute='passe') | list) }}</td>
+                <td>{{ plage(modeles | map(attribute='horizon') | list) }}</td>
+                <td>{{ plage(evols, "%+.2f") }}</td>
+                <td><strong>{{ plage(corriges) }}</strong></td>
             </tr>
             {% endfor %}
         </tbody>
@@ -66,8 +74,10 @@
     <div class="resultat-intro">
         <h2>Ce qui attend la culture en {{ horizon.annee_horizon }}</h2>
         <div>
-            <p><strong>Futur corrigé</strong> : le réel passé, plus l’évolution annoncée par les modèles
-            (leur futur moins leur passé), sans descendre sous zéro.</p>
+            <p><strong>Futur corrigé</strong> : le réel passé, plus l’évolution annoncée par chaque modèle
+            (son futur moins son passé), sans descendre sous zéro. Les tableaux donnent la fourchette
+            entre les modèles ; les chiffres clés en donnent la moyenne. Sur les graphes, la zone claire
+            au-dessus de chaque barre représente cette fourchette.</p>
             <p>C’est la valeur à retenir, car les chiffres bruts des modèles peuvent être décalés.
             « Réel passé » vient des données d’archive.</p>
         </div>
@@ -108,7 +118,7 @@
             </div>
             <details class="resultat-details">
                 <summary>Voir les chiffres détaillés</summary>
-                {{ tableau([("Gel", "j/an", moyenne_gel_reel, moyenne_gel_passe, moyenne_gel_horizon)]) }}
+                {{ tableau([("Gel", "j/an", moyenne_gel_reel, modeles_gel)]) }}
             </details>
         </section>
         <section id="detail-gdd" class="projection-card resultat-indicateur-detail" role="tabpanel" hidden>
@@ -121,7 +131,7 @@
             </div>
             <details class="resultat-details">
                 <summary>Voir les chiffres détaillés</summary>
-                {{ tableau([("GDD", "°C·jour", moyenne_gdd_reel, moyenne_gdd_passe, moyenne_gdd_horizon)]) }}
+                {{ tableau([("GDD", "°C·jour", moyenne_gdd_reel, modeles_gdd)]) }}
             </details>
         </section>
         </div>
@@ -134,7 +144,7 @@
             </div>
             <details class="resultat-details">
                 <summary>Voir les chiffres détaillés</summary>
-                {{ tableau([("Stress thermique", "j/an", moyenne_stress_reel, moyenne_stress_passe, moyenne_stress_horizon)]) }}
+                {{ tableau([("Stress thermique", "j/an", moyenne_stress_reel, modeles_stress)]) }}
             </details>
         </section>
         <section id="detail-topt" class="projection-card resultat-indicateur-detail" role="tabpanel" hidden>
@@ -145,18 +155,18 @@
             </div>
             <details class="resultat-details">
                 <summary>Voir les chiffres détaillés</summary>
-                {{ tableau([("Température optimale", "j/an", moyenne_topt_reel, moyenne_topt_passe, moyenne_topt_horizon)]) }}
+                {{ tableau([("Température optimale", "j/an", moyenne_topt_reel, modeles_topt)]) }}
             </details>
         </section>
         <section id="detail-eau" class="projection-card resultat-indicateur-detail" role="tabpanel" hidden>
             <h2>Pluie annuelle</h2>
             <p>La culture a besoin de {{ culture.besoin_eau_mm }} mm d’eau ; la pluie annuelle ne tombe pas forcément pendant sa période de croissance.</p>
             <div class="resultat-canvas">
-                <canvas id="graphe-eau" role="img" aria-label="Pluie annuelle moyenne"></canvas>
+                <canvas id="graphe-eau" role="img" aria-label="Pluie annuelle par modèle"></canvas>
             </div>
             <details class="resultat-details">
                 <summary>Voir les chiffres détaillés</summary>
-                {{ tableau([("Pluie", "mm/an", moyenne_bilan_hyd_reel, moyenne_bilan_hyd_passe, moyenne_bilan_hyd_horizon)]) }}
+                {{ tableau([("Pluie", "mm/an", moyenne_bilan_hyd_reel, modeles_bilan_hyd)]) }}
             </details>
         </section>
         </div>
@@ -231,31 +241,47 @@ document.addEventListener("DOMContentLoaded", () => {
         {{ ("Futur corrigé, " ~ horizon.annee_horizon) | tojson }}];
     const teintes = ["#6c757d", "#a9cbe3", "#1f6699", "#6b7d43"];
 
-    // Écrit chaque valeur au-dessus de sa barre
+    const fmt = v => v.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
+    const arrondi = v => Math.round(v * 100) / 100;
+
+    // Écrit la valeur (ou la fourchette "min – max") au-dessus de chaque barre
     const valeurs = {
         id: "valeurs",
         afterDatasetsDraw(chart) {
             const ctx = chart.ctx;
+            const bornes = chart.options.bornes;
             ctx.save();
             ctx.fillStyle = texte;
             ctx.font = "bold 12px sans-serif";
             ctx.textAlign = "center";
-            chart.data.datasets.forEach((serie, i) => {
-                if (!chart.isDatasetVisible(i)) return;
-                chart.getDatasetMeta(i).data.forEach((barre, j) => {
-                    ctx.fillText(serie.data[j].toLocaleString("fr-FR"), barre.x, barre.y - 6);
-                });
+            chart.getDatasetMeta(1).data.forEach((barre, i) => {
+                const [lo, hi] = bornes[i];
+                ctx.fillText(lo === hi ? fmt(lo) : fmt(lo) + " – " + fmt(hi), barre.x, barre.y - 6);
             });
             ctx.restore();
         }
     };
 
-    // series : [réel, modèles passé, modèles horizon], une valeur par étiquette
-    function graphe(id, etiquettes, series, unite, seuil = null) {
-        // Méthode des anomalies : réel + (modèles futur − modèles passé)
-        const [reel, passe, futur] = series;
-        const corrige = reel.map((v, j) =>
-            Math.max(0, Math.round((v + futur[j] - passe[j]) * 100) / 100));
+    // modeles : [{nom, passe, horizon}, …]
+    // Une seule barre par catégorie ; la zone claire au-dessus du minimum
+    // représente la fourchette entre les modèles.
+    function graphe(id, reelMoyen, modeles, unite, seuil = null) {
+        // Méthode des anomalies, appliquée modèle par modèle
+        const corriges = modeles.map(m => Math.max(0, arrondi(reelMoyen + m.horizon - m.passe)));
+        const colonnes = [
+            [reelMoyen],
+            modeles.map(m => m.passe),
+            modeles.map(m => m.horizon),
+            corriges
+        ];
+        const bornes = colonnes.map(v => [Math.min(...v), Math.max(...v)]);
+        const detail = [
+            [],
+            modeles.map((m, j) => m.nom + " : " + fmt(m.passe)),
+            modeles.map((m, j) => m.nom + " : " + fmt(m.horizon)),
+            modeles.map((m, j) => m.nom + " : " + fmt(corriges[j]))
+        ];
+
         const ligne = {
             id: "seuil",
             afterDraw(chart) {
@@ -280,19 +306,40 @@ document.addEventListener("DOMContentLoaded", () => {
         new Chart(document.getElementById(id), {
             type: "bar",
             data: {
-                labels: etiquettes,
-                datasets: [...series, corrige].map((donnees, i) => ({
-                    label: noms[i], data: donnees, backgroundColor: teintes[i], borderRadius: 6, maxBarThickness: 80
-                }))
+                labels: noms,
+                datasets: [
+                    { label: "Minimum", data: bornes.map(b => b[0]),
+                      backgroundColor: teintes, stack: "s", maxBarThickness: 90 },
+                    { label: "Fourchette entre modèles", data: bornes.map(b => arrondi(b[1] - b[0])),
+                      backgroundColor: teintes.map(c => c + "55"), borderColor: teintes,
+                      borderWidth: 2, borderSkipped: false, stack: "s", maxBarThickness: 90 }
+                ]
             },
             options: {
+                bornes,
                 maintainAspectRatio: false,
                 animation: false,
                 color: texte,
-                plugins: { legend: { position: "bottom" }, tooltip: { backgroundColor: "#4a5730" } },
+                interaction: { mode: "index", intersect: false },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: "#4a5730",
+                        filter: item => item.datasetIndex === 0,
+                        callbacks: {
+                            label: ctx => {
+                                const [lo, hi] = bornes[ctx.dataIndex];
+                                return lo === hi ? fmt(lo) + " " + unite
+                                    : "Fourchette : " + fmt(lo) + " à " + fmt(hi) + " " + unite;
+                            },
+                            afterLabel: ctx => detail[ctx.dataIndex]
+                        }
+                    }
+                },
                 scales: {
-                    x: { ticks: { color: texte }, grid: { display: false } },
+                    x: { stacked: true, ticks: { color: texte }, grid: { display: false } },
                     y: {
+                        stacked: true,
                         beginAtZero: true,
                         grace: "15%",
                         suggestedMax: seuil === null ? undefined : seuil * 1.15,
@@ -305,27 +352,12 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    graphe("graphe-gel", ["Gel"], [
-        {{ [moyenne_gel_reel] | tojson }},
-        {{ [moyenne_gel_passe] | tojson }},
-        {{ [moyenne_gel_horizon] | tojson }}
-    ], "j/an");
-
-    graphe("graphe-stress", ["Stress thermique"], [
-        {{ [moyenne_stress_reel] | tojson }},
-        {{ [moyenne_stress_passe] | tojson }},
-        {{ [moyenne_stress_horizon] | tojson }}
-    ], "j/an");
-
-    graphe("graphe-topt", ["Température optimale"],
-        {{ [[moyenne_topt_reel], [moyenne_topt_passe], [moyenne_topt_horizon]] | tojson }}, "j/an");
-
-    graphe("graphe-gdd", ["GDD annuel moyen"],
-        {{ [[moyenne_gdd_reel], [moyenne_gdd_passe], [moyenne_gdd_horizon]] | tojson }},
+    graphe("graphe-gel", {{ moyenne_gel_reel | tojson }}, {{ modeles_gel | tojson }}, "j/an");
+    graphe("graphe-stress", {{ moyenne_stress_reel | tojson }}, {{ modeles_stress | tojson }}, "j/an");
+    graphe("graphe-topt", {{ moyenne_topt_reel | tojson }}, {{ modeles_topt | tojson }}, "j/an");
+    graphe("graphe-gdd", {{ moyenne_gdd_reel | tojson }}, {{ modeles_gdd | tojson }},
         "°C·jour", {{ culture.gdd_maturite_cj | tojson }});
-
-    graphe("graphe-eau", ["Pluie annuelle moyenne"],
-        {{ [[moyenne_bilan_hyd_reel], [moyenne_bilan_hyd_passe], [moyenne_bilan_hyd_horizon]] | tojson }},
+    graphe("graphe-eau", {{ moyenne_bilan_hyd_reel | tojson }}, {{ modeles_bilan_hyd | tojson }},
         "mm/an", {{ culture.besoin_eau_mm | tojson }});
 });
 </script>

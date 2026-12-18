@@ -5,6 +5,7 @@ Ce module ne dépend pas de Flask.
 from models.db import Session
 from models.dimension import Utilisateur, Fact_historique
 from utils.MotDePasse import MotDePasse
+from datetime import date
  
  
 def creer_utilisateur(identifiant, mdp):
@@ -12,7 +13,7 @@ def creer_utilisateur(identifiant, mdp):
     with Session() as session:
         if session.query(Utilisateur).filter_by(identifiant=identifiant).first():
             return False
-        session.add(Utilisateur(identifiant=identifiant, mdp=MotDePasse.hacher(mdp)))
+        session.add(Utilisateur(identifiant=identifiant, mdp=MotDePasse.hacher(mdp), derniere_activite=date.today()))
         session.commit()
         return True
  
