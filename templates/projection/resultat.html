@@ -76,7 +76,8 @@
         <div>
             <p><strong>Futur corrigé</strong> : le réel passé, plus l’évolution annoncée par chaque modèle
             (son futur moins son passé), sans descendre sous zéro. Les tableaux donnent la fourchette
-            entre les modèles ; les chiffres clés en donnent la moyenne.</p>
+            entre les modèles ; les chiffres clés en donnent la moyenne. Sur les graphes, la zone claire
+            au-dessus de chaque barre représente cette fourchette.</p>
             <p>C’est la valeur à retenir, car les chiffres bruts des modèles peuvent être décalés.
             « Réel passé » vient des données d’archive.</p>
         </div>
@@ -240,35 +241,46 @@ document.addEventListener("DOMContentLoaded", () => {
         {{ ("Futur corrigé, " ~ horizon.annee_horizon) | tojson }}];
     const teintes = ["#6c757d", "#a9cbe3", "#1f6699", "#6b7d43"];
 
-    // Écrit chaque valeur au-dessus de sa barre
+    const fmt = v => v.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
+    const arrondi = v => Math.round(v * 100) / 100;
+
+    // Écrit la valeur (ou la fourchette "min – max") au-dessus de chaque barre
     const valeurs = {
         id: "valeurs",
         afterDatasetsDraw(chart) {
             const ctx = chart.ctx;
+            const bornes = chart.options.bornes;
             ctx.save();
             ctx.fillStyle = texte;
             ctx.font = "bold 12px sans-serif";
             ctx.textAlign = "center";
-            chart.data.datasets.forEach((serie, i) => {
-                if (!chart.isDatasetVisible(i)) return;
-                chart.getDatasetMeta(i).data.forEach((barre, j) => {
-                    ctx.fillText(serie.data[j].toLocaleString("fr-FR"), barre.x, barre.y - 6);
-                });
+            chart.getDatasetMeta(1).data.forEach((barre, i) => {
+                const [lo, hi] = bornes[i];
+                ctx.fillText(lo === hi ? fmt(lo) : fmt(lo) + " – " + fmt(hi), barre.x, barre.y - 6);
             });
             ctx.restore();
         }
     };
 
-    // modeles : [{nom, passe, horizon}, …] ; un groupe de 4 barres par modèle
+    // modeles : [{nom, passe, horizon}, …]
+    // Une seule barre par catégorie ; la zone claire au-dessus du minimum
+    // représente la fourchette entre les modèles.
     function graphe(id, reelMoyen, modeles, unite, seuil = null) {
-        const etiquettes = modeles.map(m => m.nom);
-        const reel = modeles.map(() => reelMoyen);
-        const passe = modeles.map(m => m.passe);
-        const futur = modeles.map(m => m.horizon);
         // Méthode des anomalies, appliquée modèle par modèle
-        const corrige = modeles.map(m =>
-            Math.max(0, Math.round((reelMoyen + m.horizon - m.passe) * 100) / 100));
-        const series = [reel, passe, futur, corrige];
+        const corriges = modeles.map(m => Math.max(0, arrondi(reelMoyen + m.horizon - m.passe)));
+        const colonnes = [
+            [reelMoyen],
+            modeles.map(m => m.passe),
+            modeles.map(m => m.horizon),
+            corriges
+        ];
+        const bornes = colonnes.map(v => [Math.min(...v), Math.max(...v)]);
+        const detail = [
+            [],
+            modeles.map((m, j) => m.nom + " : " + fmt(m.passe)),
+            modeles.map((m, j) => m.nom + " : " + fmt(m.horizon)),
+            modeles.map((m, j) => m.nom + " : " + fmt(corriges[j]))
+        ];
 
         const ligne = {
             id: "seuil",
@@ -294,20 +306,40 @@ document.addEventListener("DOMContentLoaded", () => {
         new Chart(document.getElementById(id), {
             type: "bar",
             data: {
-                labels: etiquettes,
-                datasets: series.map((donnees, i) => ({
-                    label: noms[i], data: donnees, backgroundColor: teintes[i],
-                    borderRadius: 6, maxBarThickness: 80
-                }))
+                labels: noms,
+                datasets: [
+                    { label: "Minimum", data: bornes.map(b => b[0]),
+                      backgroundColor: teintes, stack: "s", maxBarThickness: 90 },
+                    { label: "Fourchette entre modèles", data: bornes.map(b => arrondi(b[1] - b[0])),
+                      backgroundColor: teintes.map(c => c + "55"), borderColor: teintes,
+                      borderWidth: 2, borderSkipped: false, stack: "s", maxBarThickness: 90 }
+                ]
             },
             options: {
+                bornes,
                 maintainAspectRatio: false,
                 animation: false,
                 color: texte,
-                plugins: { legend: { position: "bottom" }, tooltip: { backgroundColor: "#4a5730" } },
+                interaction: { mode: "index", intersect: false },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: "#4a5730",
+                        filter: item => item.datasetIndex === 0,
+                        callbacks: {
+                            label: ctx => {
+                                const [lo, hi] = bornes[ctx.dataIndex];
+                                return lo === hi ? fmt(lo) + " " + unite
+                                    : "Fourchette : " + fmt(lo) + " à " + fmt(hi) + " " + unite;
+                            },
+                            afterLabel: ctx => detail[ctx.dataIndex]
+                        }
+                    }
+                },
                 scales: {
-                    x: { ticks: { color: texte }, grid: { display: false } },
+                    x: { stacked: true, ticks: { color: texte }, grid: { display: false } },
                     y: {
+                        stacked: true,
                         beginAtZero: true,
                         grace: "15%",
                         suggestedMax: seuil === null ? undefined : seuil * 1.15,
