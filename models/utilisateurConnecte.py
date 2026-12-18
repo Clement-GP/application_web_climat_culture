@@ -2,6 +2,7 @@ from flask_login import LoginManager, UserMixin, login_user, current_user
 from models.db import Session
 from models.dimension import Utilisateur as DBUtilisateur
 from utils.MotDePasse import MotDePasse
+from datetime import date
 
 login_manager = LoginManager()
 
@@ -20,14 +21,17 @@ class UtilisateurConnecte(UserMixin):
     @classmethod
     def connexion(cls, identifiant: str, mdp: str) -> bool:
         with Session() as session:
-            row = (
-                session.query(DBUtilisateur.mdp)
+            utilisateur = (
+                session.query(DBUtilisateur)
                 .filter(DBUtilisateur.identifiant == identifiant)
                 .first()
             )
 
-        if row is None or not MotDePasse.verifier(mdp, row.mdp):
-            return False
+            if utilisateur is None or not MotDePasse.verifier(mdp, utilisateur.mdp):
+                return False
+
+            utilisateur.derniere_activite = date.today()
+            session.commit()
 
         login_user(cls(identifiant))
         return True

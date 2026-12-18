@@ -16,7 +16,10 @@ def proprietaire_courant():
 @projection_bp.route("/projection", methods=["GET"])
 def projection():
     """Affiche le formulaire de sélection de commune et de culture pour la projection."""
-    return render_template("projection/projection.html", **lister_choix_projection())
+    try:
+        return render_template("projection/projection.html", **lister_choix_projection())
+    except Exception as e:
+        return render_template("error.html", erreur=str(e))
 
 
 @projection_bp.route("/projection/resultat", methods=["GET"])
@@ -30,25 +33,36 @@ def resultat():
         )
     except ErreurEnregistrement as e:
         return render_template("error.html", erreur=str(e))
+    except Exception as e:
+        return render_template("error.html", erreur=str(e))
 
     return render_template("projection/resultat.html", **donnees)
 
 
 @projection_bp.route("/projection/historique")
 def historique():
-    donnees = recuperer_historique(proprietaire_courant())
-    return render_template("projection/historique.html", **donnees)
+    try:
+        donnees = recuperer_historique(proprietaire_courant())
+        return render_template("projection/historique.html", **donnees)
+    except Exception as e:
+        return render_template("error.html", erreur=str(e))
 
 
 @projection_bp.route("/projection/clear")
 def clear():
-    supprimer_indicateurs(proprietaire_courant())
-    return redirect("/projection/historique")
+    try:
+        supprimer_indicateurs(proprietaire_courant())
+        return redirect("/projection/historique")
+    except Exception as e:
+        return render_template("error.html", erreur=str(e))
 
 
 @projection_bp.route("/projection/session/clear", methods=["POST"])
 def clear_anonymous_session():
     """Nettoie immédiatement les recherches d'un visiteur qui quitte le site."""
-    if not current_user.is_authenticated:
-        supprimer_indicateurs(proprietaire_courant(), anonymes_seulement=True)
-    return jsonify({"ok": True})
+    try:
+        if not current_user.is_authenticated:
+            supprimer_indicateurs(proprietaire_courant(), anonymes_seulement=True)
+        return jsonify({"ok": True})
+    except Exception as e:
+        return jsonify({"ok": False, "erreur": str(e)}), 500
