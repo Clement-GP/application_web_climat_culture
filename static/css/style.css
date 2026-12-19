@@ -635,24 +635,100 @@ h1 {
 /*==============================================*/
 /*=============== Message Flash ================*/
 /*==============================================*/
+.flash-container {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    max-width: 720px;
+    margin: 1.25rem auto 0;
+    padding: 0 1rem;
+}
+
 .message-flash {
+    --flash-accent: #6b7d43;
+    --flash-tint: rgba(107, 125, 67, 0.12);
+    --flash-texte: #4a5730;
     position: relative;
-    padding: 20px 50px 20px 15px;
-    max-width: 700px;
-    margin: 10px auto;
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    margin: 0;
+    padding: 0.9rem 3rem 0.9rem 1rem;
+    border: 1px solid #e2e2d8;
+    border-left: 4px solid var(--flash-accent);
+    border-radius: 14px;
+    background: #F1F1E9;
+    color: var(--flash-texte);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
+    font-weight: 500;
+    line-height: 1.4;
+    animation: flash-entree 0.25s ease-out;
+}
+
+.message-flash.alert-success {
+    --flash-accent: #6b7d43;
+    --flash-tint: rgba(107, 125, 67, 0.15);
+    --flash-texte: #3d4727;
+}
+
+.message-flash.alert-warning {
+    --flash-accent: #ECA454;
+    --flash-tint: rgba(236, 164, 84, 0.18);
+    --flash-texte: #734310;
+}
+
+.message-flash.alert-danger {
+    --flash-accent: #c2491d;
+    --flash-tint: rgba(194, 73, 29, 0.14);
+    --flash-texte: #7f2d0f;
+}
+
+.message-flash.alert-info {
+    --flash-accent: #1f6699;
+    --flash-tint: rgba(31, 102, 153, 0.14);
+    --flash-texte: #154569;
+}
+
+.message-flash-icone {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--flash-tint);
+    color: var(--flash-accent);
+}
+
+.message-flash-texte {
+    flex: 1;
+    min-width: 0;
 }
 
 .message-flash .btn-close {
     position: absolute;
     top: 50%;
-    right: 12px;
+    right: 0.9rem;
     transform: translateY(-50%);
-
-    width: 16px;
-    height: 16px;
+    width: 28px;
+    height: 28px;
     padding: 0;
-    background-size: 12px 12px;
+    border-radius: 8px;
+    background-size: 10px 10px;
+    opacity: 0.65;
+    transition: opacity 0.2s ease, background-color 0.2s ease;
+}
+
+.message-flash .btn-close:hover,
+.message-flash .btn-close:focus-visible {
     opacity: 1;
+    background-color: var(--flash-tint);
+}
+
+@keyframes flash-entree {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
 }
 
 
