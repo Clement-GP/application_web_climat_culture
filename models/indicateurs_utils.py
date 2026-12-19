@@ -108,66 +108,6 @@ def calculer_moyenne_pluie_annuelle(donnees_eau):
         return 0
     return round(sum(par_annee.values()) / len(par_annee), 2)
 
-
-STRESS_RATIO_MAX = 1.5
-STRESS_HAUSSE_MIN_J = 5
-TOPT_BAISSE_MAX = 0.30
-
-
-def _futur_corrige(resultats, nom):
-    """Futur corrigé d'un indicateur (méthode des anomalies), ou None si une valeur manque."""
-    reel = resultats[f"moyenne_{nom}_reel"]
-    passe = resultats[f"moyenne_{nom}_passe"]
-    horizon = resultats[f"moyenne_{nom}_horizon"]
-    if reel is None or passe is None or horizon is None:
-        return None
-    return max(0, reel + horizon - passe)
-
-
-def determiner_statut_culture(culture, resultats):
-    """Retourne "viable", "menacee" ou "non_viable" (None si rien n'est évaluable).
-
-    Critères critiques (2 points) : GDD sous le seuil de maturité, pluie sous
-    le besoin en eau. Critères secondaires (1 point) : forte hausse des jours
-    de stress thermique, forte baisse des jours à température optimale.
-    Score 0 : viable ; 1 à 2 : menacée ; 3 et plus : non viable.
-    """
-    score = 0
-    evalues = 0
-
-    gdd = _futur_corrige(resultats, "gdd")
-    if gdd is not None and culture.gdd_maturite_cj is not None:
-        evalues += 1
-        if gdd < culture.gdd_maturite_cj:
-            score += 2
-
-    eau = _futur_corrige(resultats, "bilan_hyd")
-    if eau is not None and culture.besoin_eau_mm is not None:
-        evalues += 1
-        if eau < culture.besoin_eau_mm:
-            score += 2
-
-    stress = _futur_corrige(resultats, "stress")
-    reel_stress = resultats["moyenne_stress_reel"]
-    if stress is not None:
-        evalues += 1
-        if stress - reel_stress >= STRESS_HAUSSE_MIN_J and stress > reel_stress * STRESS_RATIO_MAX:
-            score += 1
-
-    topt = _futur_corrige(resultats, "topt")
-    reel_topt = resultats["moyenne_topt_reel"]
-    if topt is not None:
-        evalues += 1
-        if topt < reel_topt * (1 - TOPT_BAISSE_MAX):
-            score += 1
-
-    if evalues == 0:
-        return None
-    if score == 0:
-        return "viable"
-    return "menacee" if score <= 2 else "non_viable"
-
-
 def recuperer_meteo(commune, horizon, modele=None):
     """Récupère les 4 séries d'une période. modele=None : données réelles (archive)."""
     args = (
@@ -261,7 +201,6 @@ def calculer_projection(code_insee, id_culture, id_temps, proprietaire):
             "commune": commune,
             "culture": culture,
             "horizon": horizon,
-            "statut_culture": determiner_statut_culture(culture, resultats),
             **resultats,
         }
     finally:

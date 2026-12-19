@@ -889,39 +889,106 @@ h1 {
 .resultat-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 1.5rem; }
 
 .resultat-verdict {
-    --etat: #e2e2d8;
     display: flex;
     flex-direction: column;
-    justify-content: center;
+    justify-content: space-between;
+    gap: 1.5rem;
     padding: 2rem;
     border-radius: 16px;
     background: #F1F1E9;
     border: 1px solid #e2e2d8;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.08);
 }
-.resultat-verdict-viable { --etat: #74D14C; }
-.resultat-verdict-menacee { --etat: #F7DA4E; }
-.resultat-verdict-non_viable { --etat: #ECA454; }
-.resultat-verdict h1 { color: var(--encre); margin: 0; overflow-wrap: anywhere; }
-.resultat-lieu { font-size: 1.15rem; margin-bottom: 1.75rem; }
-.resultat-statut {
+.resultat-verdict-entete {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+.resultat-badge {
     align-self: flex-start;
-    padding: 0.5rem 1.1rem;
-    border-radius: 14px;
-    background: var(--etat);
-    color: #3d4727;
-    font-size: clamp(1.6rem, 2.6vw, 2.4rem);
+    padding: 0.3rem 0.85rem;
+    border-radius: 999px;
+    background: rgba(107, 125, 67, 0.14);
+    color: var(--encre);
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+.resultat-verdict h1 {
+    color: var(--encre);
+    margin: 0;
+    font-size: clamp(1.9rem, 2.8vw, 2.5rem);
     font-weight: 800;
     line-height: 1.15;
+    overflow-wrap: anywhere;
 }
-.resultat-jauge { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 1.25rem; }
-.resultat-jauge span { height: 10px; border-radius: 999px; opacity: 0.25; }
-.resultat-jauge span.actif { opacity: 1; box-shadow: 0 0 14px var(--etat); }
-.jauge-viable { background: #74D14C; }
-.jauge-menacee { background: #F7DA4E; }
-.jauge-non_viable { background: #ECA454; }
-.resultat-periode { color: var(--encre); font-size: 0.9rem; }
-.resultat-bouton { background: #6b7d43; color: #ffffff; font-weight: 600; border-radius: 8px; padding: 0.65rem 1rem; }
-.resultat-bouton:hover, .resultat-bouton:focus-visible { background: var(--encre, #4a5730); color: #ffffff; }
+.resultat-lieu {
+    font-size: 1.15rem;
+    font-weight: 500;
+    margin: 0;
+    opacity: 0.9;
+}
+.resultat-verdict-infos {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1rem 1.1rem;
+    border-radius: 12px;
+    background: #ffffff;
+    border: 1px solid #e2e2d8;
+}
+.resultat-info-ligne {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.75rem;
+    font-size: 0.9rem;
+}
+.resultat-info-ligne + .resultat-info-ligne {
+    padding-top: 0.75rem;
+    border-top: 1px solid #f1f1e9;
+}
+.resultat-info-label {
+    font-weight: 600;
+    opacity: 0.8;
+    white-space: nowrap;
+}
+.resultat-info-valeur {
+    font-weight: 600;
+    text-align: right;
+}
+.resultat-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+}
+.resultat-bouton {
+    background: #6b7d43;
+    color: #ffffff;
+    font-weight: 600;
+    border: 1px solid #6b7d43;
+    border-radius: 8px;
+    padding: 0.7rem 1rem;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+.resultat-bouton:hover, .resultat-bouton:focus-visible {
+    background: var(--encre, #4a5730);
+    border-color: var(--encre, #4a5730);
+    color: #ffffff;
+}
+.resultat-bouton-secondaire {
+    background: transparent;
+    color: var(--encre);
+    font-weight: 600;
+    border: 1px solid #6b7d43;
+    border-radius: 8px;
+    padding: 0.7rem 1rem;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+.resultat-bouton-secondaire:hover, .resultat-bouton-secondaire:focus-visible {
+    background: rgba(107, 125, 67, 0.12);
+    color: var(--encre);
+}
 
 .resultat-carte {
     position: relative;
