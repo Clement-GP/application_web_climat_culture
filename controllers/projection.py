@@ -1,4 +1,4 @@
-from flask import render_template, Blueprint, request, redirect, jsonify
+from flask import render_template, Blueprint, request, redirect, jsonify, url_for
 from flask_login import current_user
 from utils.sessionFlask import SessionFlask
 from models.indicateurs_utils import *
@@ -48,7 +48,20 @@ def historique():
         return render_template("error.html", erreur=str(e))
 
 
-@projection_bp.route("/projection/clear")
+@projection_bp.route("/projection/actualiser", methods=["POST"])
+def actualiser():
+    """Supprime les indicateurs enregistrés pour la projection puis relance le calcul."""
+    try:
+        commune = request.form.get("commune")
+        culture = request.form.get("culture")
+        horizon = request.form.get("horizon")
+        actualiser_indicateurs(commune, horizon)
+        return redirect(url_for("projection.resultat", commune=commune, culture=culture, horizon=horizon))
+    except Exception as e:
+        return render_template("error.html", erreur=str(e))
+
+
+@projection_bp.route("/projection/clear", methods=["POST"])
 def clear():
     try:
         supprimer_indicateurs(proprietaire_courant())

@@ -108,87 +108,49 @@ def calculer_moyenne_pluie_annuelle(donnees_eau):
         return 0
     return round(sum(par_annee.values()) / len(par_annee), 2)
 
-
-STRESS_RATIO_MAX = 1.5
-STRESS_HAUSSE_MIN_J = 5
-TOPT_BAISSE_MAX = 0.30
-
-
-def _futur_corrige(resultats, nom):
-    """Futur corrigé d'un indicateur (méthode des anomalies), ou None si une valeur manque."""
-    reel = resultats[f"moyenne_{nom}_reel"]
-    passe = resultats[f"moyenne_{nom}_passe"]
-    horizon = resultats[f"moyenne_{nom}_horizon"]
-    if reel is None or passe is None or horizon is None:
-        return None
-    return max(0, reel + horizon - passe)
-
-
-def determiner_statut_culture(culture, resultats):
-    """Retourne "viable", "menacee" ou "non_viable" (None si rien n'est évaluable).
-
-    Critères critiques (2 points) : GDD sous le seuil de maturité, pluie sous
-    le besoin en eau. Critères secondaires (1 point) : forte hausse des jours
-    de stress thermique, forte baisse des jours à température optimale.
-    Score 0 : viable ; 1 à 2 : menacée ; 3 et plus : non viable.
-    """
-    score = 0
-    evalues = 0
-
-    gdd = _futur_corrige(resultats, "gdd")
-    if gdd is not None and culture.gdd_maturite_cj is not None:
-        evalues += 1
-        if gdd < culture.gdd_maturite_cj:
-            score += 2
-
-    eau = _futur_corrige(resultats, "bilan_hyd")
-    if eau is not None and culture.besoin_eau_mm is not None:
-        evalues += 1
-        if eau < culture.besoin_eau_mm:
-            score += 2
-
-    stress = _futur_corrige(resultats, "stress")
-    reel_stress = resultats["moyenne_stress_reel"]
-    if stress is not None:
-        evalues += 1
-        if stress - reel_stress >= STRESS_HAUSSE_MIN_J and stress > reel_stress * STRESS_RATIO_MAX:
-            score += 1
-
-    topt = _futur_corrige(resultats, "topt")
-    reel_topt = resultats["moyenne_topt_reel"]
-    if topt is not None:
-        evalues += 1
-        if topt < reel_topt * (1 - TOPT_BAISSE_MAX):
-            score += 1
-
-    if evalues == 0:
-        return None
-    if score == 0:
-        return "viable"
-    return "menacee" if score <= 2 else "non_viable"
+# Correspondance facile à modifier : {nom interne: (variable Open-Meteo, clé de sortie)}
+VARIABLES_METEO = {
+    "tmin": ("temperature_2m_min", "t_min"),
+    "tmax": ("temperature_2m_max", "t_max"),
+    "tmoy": ("temperature_2m_mean", "t_moy"),
+    "eau": ("precipitation_sum", "precip"),
+}
 
 
 def recuperer_meteo(commune, horizon, modele=None):
-    """Récupère les 4 séries d'une période. modele=None : données réelles (archive)."""
-    args = (
-        commune.latitude, commune.longitude,
-        str(horizon.date_debut), str(horizon.date_fin),
-    )
-    options = {"archive": True} if modele is None else {"modele": modele.nom_modele}
+    """Récupère toutes les séries d'une période en un seul appel API.
 
+    modele=None : données réelles (archive).
+    """
+    archive = modele is None
+    source = "archive" if archive else modele.nom_modele
+    nom_modele = clientAPI.MODELE_ARCHIVE if archive else modele.nom_modele
+    base_url = clientAPI.ARCHIVE_URL if archive else clientAPI.BASE_URL
+
+    params = {
+        "latitude": commune.latitude,
+        "longitude": commune.longitude,
+        "start_date": str(horizon.date_debut),
+        "end_date": str(horizon.date_fin),
+        "models": nom_modele,
+        "daily": ",".join(variable for variable, _ in VARIABLES_METEO.values()),
+    }
+
+    donnees = clientAPI.requete(params, base_url)
+    daily = donnees.get("daily")
+    if not isinstance(daily, dict) or not daily.get("time"):
+        raise ValueError(f"Aucune donnée journalière retournée pour {source}")
+
+    dates = daily["time"]
     meteo = {}
-    for nom, methode, cle in (
-        ("tmin", clientAPI.recuperer_tmin, "t_min"),
-        ("tmax", clientAPI.recuperer_tmax, "t_max"),
-        ("tmoy", clientAPI.recuperer_tmoy, "t_moy"),
-        ("eau", clientAPI.recuperer_eau, "precip"),
-    ):
-        serie = methode(*args, **options)
+    for nom, (variable, cle) in VARIABLES_METEO.items():
+        valeurs = daily.get(variable, [])
+        if len(dates) != len(valeurs):
+            raise ValueError(f"Données incohérentes pour '{variable}' ({source})")
         # Une série vide donnerait un faux "0" et fausserait les moyennes
-        if all(valeur is None for valeur in serie[cle]):
-            source = modele.nom_modele if modele else "archive"
+        if all(valeur is None for valeur in valeurs):
             raise ValueError(f"Aucune valeur '{cle}' pour {source}")
-        meteo[nom] = serie
+        meteo[nom] = {"date": dates, cle: valeurs}
     return meteo
 
 
@@ -247,7 +209,9 @@ def calculer_projection(code_insee, id_culture, id_temps, proprietaire):
             combi_futur, lignes_futur = _completer_combinaison(
                 session, commune, culture, horizon, modeles
             )
-            _enregistrer_consultation(session, proprietaire, combi_futur.id_combinaison)
+            _enregistrer_consultation(
+                session, proprietaire, combi_futur.id_combinaison, culture.id_culture
+            )
             resultats = _resumer(lignes_passe, lignes_futur, noms_modeles)
             session.commit()
         except SQLAlchemyError as e:
@@ -261,7 +225,6 @@ def calculer_projection(code_insee, id_culture, id_temps, proprietaire):
             "commune": commune,
             "culture": culture,
             "horizon": horizon,
-            "statut_culture": determiner_statut_culture(culture, resultats),
             **resultats,
         }
     finally:
@@ -273,7 +236,6 @@ def _completer_combinaison(session, commune, culture, periode, modeles):
     criteres = {
         "code_insee": commune.code_insee,
         "id_temps": periode.id_temps,
-        "id_culture": culture.id_culture,
     }
     combinaison = session.query(Fact_combinaison).filter_by(**criteres).first()
     if combinaison is None:
@@ -341,9 +303,13 @@ def _resumer(lignes_passe, lignes_futur, noms_modeles):
     return resultats
 
 
-def _enregistrer_consultation(session, proprietaire, id_combinaison):
-    """Relie la combinaison à l'utilisateur ou au visiteur, sans doublon."""
-    criteres = {"id_combinaison": id_combinaison, **proprietaire}
+def _enregistrer_consultation(session, proprietaire, id_combinaison, id_culture):
+    """Relie la combinaison et la culture à l'utilisateur ou au visiteur, sans doublon."""
+    criteres = {
+        "id_combinaison": id_combinaison,
+        "id_culture": id_culture,
+        **proprietaire,
+    }
     if session.query(Fact_historique).filter_by(**criteres).first() is None:
         session.add(Fact_historique(**criteres))
 
@@ -363,7 +329,6 @@ def recuperer_historique(proprietaire):
             ).one()
             passe = session.query(Fact_combinaison).filter_by(
                 code_insee=futur.code_insee,
-                id_culture=futur.id_culture,
                 id_temps=ID_TEMPS_PASSE,
             ).first()
             lignes = {
@@ -374,7 +339,7 @@ def recuperer_historique(proprietaire):
             historique.append({
                 "code_insee": futur.code_insee,
                 "id_temps": futur.id_temps,
-                "id_culture": futur.id_culture,
+                "id_culture": consultation.id_culture,
                 **_resumer(
                     lignes[passe.id_combinaison] if passe else [],
                     lignes[futur.id_combinaison],
@@ -389,6 +354,31 @@ def recuperer_historique(proprietaire):
             "liste_culture": session.query(Dim_culture.id_culture, Dim_culture.nom_culture).all(),
             "liste_modele": session.query(Dim_modele.id_modele, Dim_modele.nom_modele).all(),
         }
+    finally:
+        session.close()
+
+
+def actualiser_indicateurs(code_insee, id_temps):
+    """Supprime les lignes de `fact_indicateur` liées à une combinaison pour forcer leur recalcul."""
+    session = Session()
+    try:
+        combinaisons = session.query(Fact_combinaison).filter(
+            Fact_combinaison.code_insee == code_insee,
+            Fact_combinaison.id_temps.in_([ID_TEMPS_PASSE, id_temps]),
+        ).all()
+
+        ids_combinaisons = [c.id_combinaison for c in combinaisons]
+        if ids_combinaisons:
+            session.query(Fact_indicateur).filter(
+                Fact_indicateur.id_combinaison.in_(ids_combinaisons)
+            ).delete(synchronize_session=False)
+            session.commit()
+
+        if hasattr(clientAPI, "vider_cache"):
+            clientAPI.vider_cache()
+    except SQLAlchemyError as e:
+        session.rollback()
+        raise ErreurEnregistrement(str(e)) from e
     finally:
         session.close()
 
