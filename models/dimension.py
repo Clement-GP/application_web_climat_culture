@@ -68,12 +68,11 @@ class Dim_temps(Base):
 class Fact_combinaison(Base):
     """Combinaison unique commune / horizon / culture."""
     __tablename__ = "fact_combinaison"
-    __table_args__ = (UniqueConstraint("code_insee", "id_temps", "id_culture"),)
+    __table_args__ = (UniqueConstraint("code_insee", "id_temps"),)
  
     id_combinaison = Column(Integer, primary_key=True, autoincrement=True)
     code_insee = Column(String(10), ForeignKey("dim_commune.code_insee", ondelete="CASCADE", name="fk_comb_commune"), nullable=False)
     id_temps = Column(Integer, ForeignKey("dim_temps.id_temps", ondelete="CASCADE", name="fk_comb_temps"), nullable=False)
-    id_culture = Column(Integer, ForeignKey("dim_culture.id_culture", ondelete="CASCADE", name="fk_comb_culture"), nullable=False)
  
  
 class Fact_indicateur(Base):
@@ -114,6 +113,7 @@ class Fact_historique(Base):
     id_session = Column(String(32), nullable=True)
     identifiant = Column(String(32), ForeignKey("utilisateur.identifiant", ondelete="CASCADE", name="fk_hist_utilisateur"), nullable=True)
     id_combinaison = Column(Integer, ForeignKey("fact_combinaison.id_combinaison", ondelete="CASCADE", name="fk_hist_comb"), nullable=False)
+    id_culture = Column(Integer, ForeignKey("dim_culture.id_culture", ondelete="CASCADE", name="fk_hist_culture"), nullable=False)
  
     def __repr__(self):
         return f"{self.id_session}/{self.identifiant} : {self.id_combinaison}"

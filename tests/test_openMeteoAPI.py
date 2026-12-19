@@ -192,6 +192,66 @@ class TestOpenMeteoClient(unittest.TestCase):
         with self.assertRaises(ValueError):
             client.recuperer_tmin(43.60, 1.44, "2019-01-01", "2019-01-02", modele="   ")
 
+    @patch("urllib.request.urlopen")
+    def test_recuperer_series_archive_et_modele_par_defaut(
+        self, mock_urlopen: MagicMock
+    ) -> None:
+        """Vérifie le choix de l'URL et du modèle par défaut selon `archive`."""
+        mock_urlopen.side_effect = [
+            _creer_reponse_http(
+                {"daily": {"time": ["2019-01-01"], "temperature_2m_min": [1.5]}}
+            ),
+            _creer_reponse_http(
+                {"daily": {"time": ["2019-01-01"], "temperature_2m_min": [2.0]}}
+            ),
+        ]
+        client = OpenMeteoClient(api_key=None, env_path="inexistant.env")
+
+        client.recuperer_tmin(43.60, 1.44, "2019-01-01", "2019-01-01", archive=False)
+        client.recuperer_tmin(43.60, 1.44, "2019-01-01", "2019-01-01", archive=True)
+
+        url_modele = mock_urlopen.call_args_list[0][0][0]
+        url_archive = mock_urlopen.call_args_list[1][0][0]
+        self.assertTrue(url_modele.startswith(OpenMeteoClient.BASE_URL))
+        self.assertIn(f"models={OpenMeteoClient.MODELE_CLIMAT}", url_modele)
+        self.assertTrue(url_archive.startswith(OpenMeteoClient.ARCHIVE_URL))
+        self.assertIn(f"models={OpenMeteoClient.MODELE_ARCHIVE}", url_archive)
+
+    @patch("urllib.request.urlopen")
+    def test_recuperer_tmax_tmoy_eau_nominaux(self, mock_urlopen: MagicMock) -> None:
+        """Vérifie l'extraction de `t_max`, `t_moy` et `precip`."""
+        mock_urlopen.side_effect = [
+            _creer_reponse_http(
+                {"daily": {"time": ["2019-01-01"], "temperature_2m_max": [12.3]}}
+            ),
+            _creer_reponse_http(
+                {"daily": {"time": ["2019-01-01"], "temperature_2m_mean": [7.5]}}
+            ),
+            _creer_reponse_http(
+                {"daily": {"time": ["2019-01-01"], "precipitation_sum": [4.2]}}
+            ),
+        ]
+        client = OpenMeteoClient(api_key=None, env_path="inexistant.env")
+
+        self.assertEqual(
+            client.recuperer_tmax(43.60, 1.44, "2019-01-01", "2019-01-01"),
+            {"date": ["2019-01-01"], "t_max": [12.3]},
+        )
+        self.assertEqual(
+            client.recuperer_tmoy(43.60, 1.44, "2019-01-01", "2019-01-01"),
+            {"date": ["2019-01-01"], "t_moy": [7.5]},
+        )
+        self.assertEqual(
+            client.recuperer_eau(43.60, 1.44, "2019-01-01", "2019-01-01"),
+            {"date": ["2019-01-01"], "precip": [4.2]},
+        )
+
+    def test_recuperer_archive_refuse_date_future(self) -> None:
+        """Vérifie qu'une date future est rejetée en mode archive."""
+        client = OpenMeteoClient(api_key=None, env_path="inexistant.env")
+        with self.assertRaises(ValueError):
+            client.recuperer_tmin(43.60, 1.44, "2099-01-01", "2099-01-02", archive=True)
+
 
 if __name__ == "__main__":
     unittest.main()

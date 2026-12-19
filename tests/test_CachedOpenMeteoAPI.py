@@ -160,6 +160,53 @@ class TestCachedOpenMeteoClient(unittest.TestCase):
         self.assertFalse(self.cache_client.est_en_cache(params))
         self.assertEqual(self.cache_client.requete(params), {"ok": True})
 
+    def test_cache_separe_archive_et_modele(self) -> None:
+        """Vérifie que `archive=True` et `archive=False` ont des clés de cache distinctes."""
+        self.client_brut.recuperer_tmin.side_effect = [
+            {"date": ["2019-01-01"], "t_min": [1.0]},
+            {"date": ["2019-01-01"], "t_min": [2.0]},
+        ]
+
+        res_modele = self.cache_client.recuperer_tmin(
+            43.60, 1.44, "2019-01-01", "2019-01-01", archive=False
+        )
+        res_archive = self.cache_client.recuperer_tmin(
+            43.60, 1.44, "2019-01-01", "2019-01-01", archive=True
+        )
+        res_modele_cache = self.cache_client.recuperer_tmin(
+            43.60, 1.44, "2019-01-01", "2019-01-01", archive=False
+        )
+
+        self.assertEqual(res_modele["t_min"], [1.0])
+        self.assertEqual(res_archive["t_min"], [2.0])
+        self.assertEqual(res_modele_cache["t_min"], [1.0])
+        self.assertEqual(self.client_brut.recuperer_tmin.call_count, 2)
+        self.assertEqual(len(self.cache_client), 2)
+
+    def test_cache_sur_tmax_tmoy_eau(self) -> None:
+        """Vérifie la mise en cache de `recuperer_tmax`, `recuperer_tmoy` et `recuperer_eau`."""
+        self.client_brut.recuperer_tmax.return_value = {
+            "date": ["2019-01-01"],
+            "t_max": [14.0],
+        }
+        self.client_brut.recuperer_tmoy.return_value = {
+            "date": ["2019-01-01"],
+            "t_moy": [9.0],
+        }
+        self.client_brut.recuperer_eau.return_value = {
+            "date": ["2019-01-01"],
+            "precip": [3.5],
+        }
+
+        for methode in ("recuperer_tmax", "recuperer_tmoy", "recuperer_eau"):
+            fn = getattr(self.cache_client, methode)
+            res_1 = fn(43.60, 1.44, "2019-01-01", "2019-01-01")
+            res_2 = fn(43.60, 1.44, "2019-01-01", "2019-01-01")
+            self.assertEqual(res_1, res_2)
+            self.assertEqual(getattr(self.client_brut, methode).call_count, 1)
+
+        self.assertEqual(len(self.cache_client), 3)
+
 
 if __name__ == "__main__":
     unittest.main()
