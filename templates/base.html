@@ -79,6 +79,33 @@
                 </ul>
             </footer>
         </div>
+        <div id="ecran-chargement" class="ecran-chargement" role="status" aria-live="polite" hidden>
+            <div class="ecran-chargement-carte">
+                <div class="ecran-chargement-spinner" aria-hidden="true"></div>
+                <p id="ecran-chargement-message" class="ecran-chargement-message">Chargement des données climatiques...</p>
+                <p class="ecran-chargement-sous-texte">Cela peut prendre quelques secondes.</p>
+            </div>
+        </div>
+        <script>
+            window.afficherChargement = (message) => {
+                const ecran = document.getElementById('ecran-chargement');
+                const texte = document.getElementById('ecran-chargement-message');
+                if (!ecran) return;
+                if (message && texte) texte.textContent = message;
+                ecran.hidden = false;
+            };
+            window.masquerChargement = () => {
+                const ecran = document.getElementById('ecran-chargement');
+                if (ecran) ecran.hidden = true;
+            };
+            window.addEventListener('pageshow', window.masquerChargement);
+            document.querySelectorAll('a[href*="/projection/resultat"]').forEach((lien) => {
+                lien.addEventListener('click', (event) => {
+                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || lien.target === '_blank') return;
+                    window.afficherChargement('Chargement des résultats...');
+                });
+            });
+        </script>
         <script>
             document.querySelectorAll('.password-toggle').forEach((bouton) => {
                 bouton.addEventListener('click', () => {

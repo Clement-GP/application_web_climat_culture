@@ -67,7 +67,7 @@
 
             <div class="resultat-actions">
                 <a href="{{ url_for('projection.projection') }}" class="btn resultat-bouton w-100">Réaliser une nouvelle recherche</a>
-                <form method="post" action="{{ url_for('projection.actualiser') }}" class="w-100">
+                <form id="actualiser-form" method="post" action="{{ url_for('projection.actualiser') }}" class="w-100">
                     <input type="hidden" name="commune" value="{{ commune.code_insee }}">
                     <input type="hidden" name="culture" value="{{ culture.id_culture }}">
                     <input type="hidden" name="horizon" value="{{ horizon.id_temps }}">
@@ -189,6 +189,15 @@
 
 <script>
 document.addEventListener("DOMContentLoaded", () => {
+    const actualiserForm = document.getElementById("actualiser-form");
+    if (actualiserForm) {
+        actualiserForm.addEventListener("submit", () => {
+            if (window.afficherChargement) {
+                window.afficherChargement("Actualisation des données en cours...");
+            }
+        });
+    }
+
     const couleur = "#6b7d43";
 
     if (typeof L !== "undefined") {
