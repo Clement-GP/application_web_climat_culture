@@ -11,7 +11,3 @@ def index():
 def apropos():
     return render_template("accueil/apropos.html",
                            sources=get_sources_data(), technologies=get_technologies_data(),)
-
-@accueil_bp.route("/mentionlegal")
-def mentionlegal():
-    return render_template("accueil/mentionlegal.html")

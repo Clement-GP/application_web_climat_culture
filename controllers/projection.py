@@ -61,7 +61,7 @@ def actualiser():
         return render_template("error.html", erreur=str(e))
 
 
-@projection_bp.route("/projection/clear")
+@projection_bp.route("/projection/clear", methods=["POST"])
 def clear():
     try:
         supprimer_indicateurs(proprietaire_courant())
