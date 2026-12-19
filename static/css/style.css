@@ -845,6 +845,17 @@ h1 {
     margin-right: 10px;
 }
 
+.equipe-contact {
+    color : #303030 !important;
+    border: none;
+}
+
+.equipe-contact:focus,
+.equipe-contact:active,
+.equipe-contact:focus-visible {
+    outline: none !important;
+    box-shadow: none !important;
+}
 
 /*==============================================*/
 /*============= Sources des cultures ===========*/

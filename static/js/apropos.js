@@ -1,5 +1,5 @@
 document.addEventListener("DOMContentLoaded", () => {
-    const badges = document.querySelectorAll(".techno-badge");
+    const badges = document.querySelectorAll(".techno-badge, .equipe-contact");
 
     badges.forEach(badge => new bootstrap.Popover(badge, {
         trigger: "click",
@@ -14,7 +14,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Ferme les autres popovers quand on clique ailleurs
     document.addEventListener("click", e => {
-        if (!e.target.closest(".popover")) fermer(e.target.closest(".techno-badge"));
+        if (!e.target.closest(".popover")) fermer(e.target.closest(".techno-badge, .equipe-contact"));
     });
 
     document.addEventListener("keydown", e => {
