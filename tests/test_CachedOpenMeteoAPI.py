@@ -70,21 +70,19 @@ class TestCachedOpenMeteoClient(unittest.TestCase):
 
         self.assertEqual(self.client_brut.requete.call_count, 1)
 
-    def test_cache_sur_recuperer_tmin(self) -> None:
-        """Vérifie la mémorisation des séries `recuperer_tmin` et la séparation des clés."""
-        self.client_brut.recuperer_tmin.return_value = {
-            "date": ["2019-01-01"],
-            "t_min": [4.5],
-        }
+    def test_cache_sur_requete_avec_base_url_distincte(self) -> None:
+        """Vérifie que des `base_url` différentes créent des entrées de cache distinctes."""
+        self.client_brut.requete.side_effect = [{"source": "climat"}, {"source": "archive"}]
+        params = {"latitude": 43.60, "longitude": 1.44}
 
-        res_1 = self.cache_client.recuperer_tmin(43.60, 1.44, "2019-01-01", "2019-01-31")
-        res_2 = self.cache_client.recuperer_tmin(43.60, 1.44, "2019-01-01", "2019-01-31")
-        self.cache_client.recuperer_tmin(
-            43.60, 1.44, "2019-01-01", "2019-01-31", modele="EC_Earth3P_HR"
-        )
+        res_climat = self.cache_client.requete(params, base_url=OpenMeteoClient.BASE_URL)
+        res_archive = self.cache_client.requete(params, base_url=OpenMeteoClient.ARCHIVE_URL)
+        res_climat_cache = self.cache_client.requete(params, base_url=OpenMeteoClient.BASE_URL)
 
-        self.assertEqual(res_1, res_2)
-        self.assertEqual(self.client_brut.recuperer_tmin.call_count, 2)
+        self.assertEqual(res_climat, {"source": "climat"})
+        self.assertEqual(res_archive, {"source": "archive"})
+        self.assertEqual(res_climat_cache, {"source": "climat"})
+        self.assertEqual(self.client_brut.requete.call_count, 2)
         self.assertEqual(len(self.cache_client), 2)
 
     @patch("services.cachedOpenMeteoAPI.time.time")
@@ -108,23 +106,20 @@ class TestCachedOpenMeteoClient(unittest.TestCase):
 
     def test_rafraichir_force_appel_et_met_a_jour_cache(self) -> None:
         """Vérifie que `rafraichir=True` contourne le cache et actualise la valeur."""
-        self.client_brut.recuperer_tmin.side_effect = [
-            {"date": ["2019-01-01"], "t_min": [1.0]},
-            {"date": ["2019-01-01"], "t_min": [2.5]},
+        self.client_brut.requete.side_effect = [
+            {"version": 1},
+            {"version": 2},
         ]
+        params = {"latitude": 43.6, "longitude": 1.44}
 
-        premier = self.cache_client.recuperer_tmin(43.6, 1.44, "2019-01-01", "2019-01-01")
-        rafraichi = self.cache_client.recuperer_tmin(
-            43.6, 1.44, "2019-01-01", "2019-01-01", rafraichir=True
-        )
-        depuis_cache = self.cache_client.recuperer_tmin(
-            43.6, 1.44, "2019-01-01", "2019-01-01"
-        )
+        premier = self.cache_client.requete(params)
+        rafraichi = self.cache_client.requete(params, rafraichir=True)
+        depuis_cache = self.cache_client.requete(params)
 
-        self.assertEqual(premier["t_min"], [1.0])
-        self.assertEqual(rafraichi["t_min"], [2.5])
-        self.assertEqual(depuis_cache["t_min"], [2.5])
-        self.assertEqual(self.client_brut.recuperer_tmin.call_count, 2)
+        self.assertEqual(premier, {"version": 1})
+        self.assertEqual(rafraichi, {"version": 2})
+        self.assertEqual(depuis_cache, {"version": 2})
+        self.assertEqual(self.client_brut.requete.call_count, 2)
 
     @patch("services.cachedOpenMeteoAPI.time.time")
     def test_vider_cache_et_purger_expires(self, mock_time: MagicMock) -> None:
@@ -159,53 +154,6 @@ class TestCachedOpenMeteoClient(unittest.TestCase):
 
         self.assertFalse(self.cache_client.est_en_cache(params))
         self.assertEqual(self.cache_client.requete(params), {"ok": True})
-
-    def test_cache_separe_archive_et_modele(self) -> None:
-        """Vérifie que `archive=True` et `archive=False` ont des clés de cache distinctes."""
-        self.client_brut.recuperer_tmin.side_effect = [
-            {"date": ["2019-01-01"], "t_min": [1.0]},
-            {"date": ["2019-01-01"], "t_min": [2.0]},
-        ]
-
-        res_modele = self.cache_client.recuperer_tmin(
-            43.60, 1.44, "2019-01-01", "2019-01-01", archive=False
-        )
-        res_archive = self.cache_client.recuperer_tmin(
-            43.60, 1.44, "2019-01-01", "2019-01-01", archive=True
-        )
-        res_modele_cache = self.cache_client.recuperer_tmin(
-            43.60, 1.44, "2019-01-01", "2019-01-01", archive=False
-        )
-
-        self.assertEqual(res_modele["t_min"], [1.0])
-        self.assertEqual(res_archive["t_min"], [2.0])
-        self.assertEqual(res_modele_cache["t_min"], [1.0])
-        self.assertEqual(self.client_brut.recuperer_tmin.call_count, 2)
-        self.assertEqual(len(self.cache_client), 2)
-
-    def test_cache_sur_tmax_tmoy_eau(self) -> None:
-        """Vérifie la mise en cache de `recuperer_tmax`, `recuperer_tmoy` et `recuperer_eau`."""
-        self.client_brut.recuperer_tmax.return_value = {
-            "date": ["2019-01-01"],
-            "t_max": [14.0],
-        }
-        self.client_brut.recuperer_tmoy.return_value = {
-            "date": ["2019-01-01"],
-            "t_moy": [9.0],
-        }
-        self.client_brut.recuperer_eau.return_value = {
-            "date": ["2019-01-01"],
-            "precip": [3.5],
-        }
-
-        for methode in ("recuperer_tmax", "recuperer_tmoy", "recuperer_eau"):
-            fn = getattr(self.cache_client, methode)
-            res_1 = fn(43.60, 1.44, "2019-01-01", "2019-01-01")
-            res_2 = fn(43.60, 1.44, "2019-01-01", "2019-01-01")
-            self.assertEqual(res_1, res_2)
-            self.assertEqual(getattr(self.client_brut, methode).call_count, 1)
-
-        self.assertEqual(len(self.cache_client), 3)
 
 
 if __name__ == "__main__":

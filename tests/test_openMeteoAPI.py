@@ -158,8 +158,8 @@ class TestOpenMeteoClient(unittest.TestCase):
         self.assertEqual(mock_sleep.call_count, len(OpenMeteoClient.DELAIS_RETRY) - 1)
 
     @patch("urllib.request.urlopen")
-    def test_recuperer_tmin_nominal(self, mock_urlopen: MagicMock) -> None:
-        """Vérifie l'extraction des dates et températures minimales journalières."""
+    def test_recuperer_journalier_nominal(self, mock_urlopen: MagicMock) -> None:
+        """Vérifie l'extraction des dates et valeurs via `_recuperer_journalier`."""
         mock_urlopen.return_value = _creer_reponse_http(
             {
                 "daily": {
@@ -170,30 +170,49 @@ class TestOpenMeteoClient(unittest.TestCase):
         )
         client = OpenMeteoClient(api_key=None, env_path="inexistant.env")
 
-        resultat = client.recuperer_tmin(43.60, 1.44, "2019-01-01", "2019-01-02")
+        resultat = client._recuperer_journalier(
+            "temperature_2m_min",
+            "t_min",
+            43.60,
+            1.44,
+            "2019-01-01",
+            "2019-01-02",
+            modele=None,
+            archive=False,
+        )
 
         self.assertEqual(
             resultat,
             {"date": ["2019-01-01", "2019-01-02"], "t_min": [2.4, 3.1]},
         )
 
-    def test_recuperer_tmin_validations(self) -> None:
+    def test_recuperer_journalier_validations(self) -> None:
         """Vérifie le rejet des coordonnées, dates ou modèles invalides."""
         client = OpenMeteoClient(api_key=None, env_path="inexistant.env")
 
         with self.assertRaises(ValueError):
-            client.recuperer_tmin(95.0, 1.44, "2019-01-01", "2019-01-02")
+            client._recuperer_journalier(
+                "temperature_2m_min", "t_min", 95.0, 1.44, "2019-01-01", "2019-01-02", None, False
+            )
         with self.assertRaises(ValueError):
-            client.recuperer_tmin(43.60, 190.0, "2019-01-01", "2019-01-02")
+            client._recuperer_journalier(
+                "temperature_2m_min", "t_min", 43.60, 190.0, "2019-01-01", "2019-01-02", None, False
+            )
         with self.assertRaises(ValueError):
-            client.recuperer_tmin(43.60, 1.44, "2019-01-10", "2019-01-02")
+            client._recuperer_journalier(
+                "temperature_2m_min", "t_min", 43.60, 1.44, "2019-01-10", "2019-01-02", None, False
+            )
         with self.assertRaises(ValueError):
-            client.recuperer_tmin(43.60, 1.44, "2019-02-30", "2019-03-01")
+            client._recuperer_journalier(
+                "temperature_2m_min", "t_min", 43.60, 1.44, "2019-02-30", "2019-03-01", None, False
+            )
         with self.assertRaises(ValueError):
-            client.recuperer_tmin(43.60, 1.44, "2019-01-01", "2019-01-02", modele="   ")
+            client._recuperer_journalier(
+                "temperature_2m_min", "t_min", 43.60, 1.44, "2019-01-01", "2019-01-02", "   ", False
+            )
 
     @patch("urllib.request.urlopen")
-    def test_recuperer_series_archive_et_modele_par_defaut(
+    def test_recuperer_journalier_archive_et_modele_par_defaut(
         self, mock_urlopen: MagicMock
     ) -> None:
         """Vérifie le choix de l'URL et du modèle par défaut selon `archive`."""
@@ -207,8 +226,12 @@ class TestOpenMeteoClient(unittest.TestCase):
         ]
         client = OpenMeteoClient(api_key=None, env_path="inexistant.env")
 
-        client.recuperer_tmin(43.60, 1.44, "2019-01-01", "2019-01-01", archive=False)
-        client.recuperer_tmin(43.60, 1.44, "2019-01-01", "2019-01-01", archive=True)
+        client._recuperer_journalier(
+            "temperature_2m_min", "t_min", 43.60, 1.44, "2019-01-01", "2019-01-01", None, False
+        )
+        client._recuperer_journalier(
+            "temperature_2m_min", "t_min", 43.60, 1.44, "2019-01-01", "2019-01-01", None, True
+        )
 
         url_modele = mock_urlopen.call_args_list[0][0][0]
         url_archive = mock_urlopen.call_args_list[1][0][0]
@@ -217,40 +240,13 @@ class TestOpenMeteoClient(unittest.TestCase):
         self.assertTrue(url_archive.startswith(OpenMeteoClient.ARCHIVE_URL))
         self.assertIn(f"models={OpenMeteoClient.MODELE_ARCHIVE}", url_archive)
 
-    @patch("urllib.request.urlopen")
-    def test_recuperer_tmax_tmoy_eau_nominaux(self, mock_urlopen: MagicMock) -> None:
-        """Vérifie l'extraction de `t_max`, `t_moy` et `precip`."""
-        mock_urlopen.side_effect = [
-            _creer_reponse_http(
-                {"daily": {"time": ["2019-01-01"], "temperature_2m_max": [12.3]}}
-            ),
-            _creer_reponse_http(
-                {"daily": {"time": ["2019-01-01"], "temperature_2m_mean": [7.5]}}
-            ),
-            _creer_reponse_http(
-                {"daily": {"time": ["2019-01-01"], "precipitation_sum": [4.2]}}
-            ),
-        ]
-        client = OpenMeteoClient(api_key=None, env_path="inexistant.env")
-
-        self.assertEqual(
-            client.recuperer_tmax(43.60, 1.44, "2019-01-01", "2019-01-01"),
-            {"date": ["2019-01-01"], "t_max": [12.3]},
-        )
-        self.assertEqual(
-            client.recuperer_tmoy(43.60, 1.44, "2019-01-01", "2019-01-01"),
-            {"date": ["2019-01-01"], "t_moy": [7.5]},
-        )
-        self.assertEqual(
-            client.recuperer_eau(43.60, 1.44, "2019-01-01", "2019-01-01"),
-            {"date": ["2019-01-01"], "precip": [4.2]},
-        )
-
-    def test_recuperer_archive_refuse_date_future(self) -> None:
+    def test_recuperer_journalier_archive_refuse_date_future(self) -> None:
         """Vérifie qu'une date future est rejetée en mode archive."""
         client = OpenMeteoClient(api_key=None, env_path="inexistant.env")
         with self.assertRaises(ValueError):
-            client.recuperer_tmin(43.60, 1.44, "2099-01-01", "2099-01-02", archive=True)
+            client._recuperer_journalier(
+                "temperature_2m_min", "t_min", 43.60, 1.44, "2099-01-01", "2099-01-02", None, True
+            )
 
 
 if __name__ == "__main__":

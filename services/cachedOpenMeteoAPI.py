@@ -26,11 +26,9 @@ class CachedOpenMeteoClient:
             TypeError: Si le client n'expose pas l'interface attendue.
             ValueError: Si la durée de vie n'est pas strictement positive.
         """
-        if not callable(getattr(client_sous_jacent, "requete", None)) or not callable(
-            getattr(client_sous_jacent, "recuperer_tmin", None)
-        ):
+        if not callable(getattr(client_sous_jacent, "requete", None)):
             raise TypeError(
-                "Le client sous-jacent doit exposer les méthodes 'requete' et 'recuperer_tmin'."
+                "Le client sous-jacent doit exposer la méthode 'requete'."
             )
         if duree_vie_seconde <= 0:
             raise ValueError("La durée de vie du cache doit être strictement positive.")
