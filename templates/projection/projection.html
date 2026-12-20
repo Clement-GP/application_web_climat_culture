@@ -273,7 +273,11 @@
         } else if (!insee.value) {
             erreur.textContent = "Veuillez sélectionner une commune valide dans la liste.";
         }
-        if (erreur.textContent) event.preventDefault();
+        if (erreur.textContent) {
+            event.preventDefault();
+        } else if (window.afficherChargement) {
+            window.afficherChargement("Calcul des projections en cours...");
+        }
     });
 
     // Pré-remplissage si ?commune=CODE_INSEE est présent dans l'URL

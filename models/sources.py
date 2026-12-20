@@ -268,7 +268,7 @@ def get_technologies_data():
         ("Flask", "https://flask.palletsprojects.com/en/stable/",
          "Micro-framework web Python qui gère les routes et les pages de l'application."),
         ("Open Meteo API", "https://open-meteo.com/",
-         "API de données météo et climatiques. Les modèles climatiques utilisés sont MRI_AGCM3_2_S et EC_Earth3P_HR."),
+         "API de données météo et climatiques. Les modèles climatiques utilisés sont MRI_AGCM3_2_S et EC_Earth3P_HR. (Creative Commons Attribution 4.0 International — CC BY 4.0)"),
         ("Python", "https://www.python.org/",
          "Langage de programmation utilisé pour le serveur et le traitement des données."),
         ("SQLAlchemy", "https://www.sqlalchemy.org/",

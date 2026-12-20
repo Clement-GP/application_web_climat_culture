@@ -44,30 +44,40 @@
 
 {% block contenu %}
 
-{% set libelles = {"viable": "Viable", "menacee": "Menacée", "non_viable": "Non viable"} %}
 <div class="container projection-page resultat-page">
 
     <div class="resultat-hero">
-        <section class="resultat-verdict resultat-verdict-{{ statut_culture }}">
-            <h1>{{ culture.nom_culture }}</h1>
-            <p class="resultat-lieu">à {{ commune.nom_commune }}, en {{ horizon.annee_horizon }}</p>
-            <p class="resultat-statut">{{ libelles.get(statut_culture, "Statut non calculé") }}</p>
-            <div class="resultat-jauge" aria-hidden="true">
-                {% for cle in ["viable", "menacee", "non_viable"] %}
-                    <span class="jauge-{{ cle }} {% if statut_culture == cle %}actif{% endif %}"></span>
-                {% endfor %}
+        <section class="resultat-verdict">
+            <div class="resultat-verdict-entete">
+                <span class="resultat-badge">Projection {{ horizon.annee_horizon }}</span>
+                <h1>{{ culture.nom_culture }}</h1>
+                <p class="resultat-lieu">{{ commune.nom_commune }}</p>
             </div>
-            <p class="resultat-periode">Horizon du {{ horizon.date_debut }} au {{ horizon.date_fin }}</p>
-            <a href="{{ url_for('projection.projection') }}" class="btn resultat-bouton">Réaliser une nouvelle recherche</a>
+
+            <div class="resultat-verdict-infos">
+                <div class="resultat-info-ligne">
+                    <span class="resultat-info-label">Horizon</span>
+                    <span class="resultat-info-valeur">{{ horizon.date_debut }} au {{ horizon.date_fin }}</span>
+                </div>
+                <div class="resultat-info-ligne">
+                    <span class="resultat-info-label">Coordonnées</span>
+                    <span class="resultat-info-valeur">{{ commune.latitude | round(2) }}° N, {{ commune.longitude | round(2) }}° E</span>
+                </div>
+            </div>
+
+            <div class="resultat-actions">
+                <a href="{{ url_for('projection.projection') }}" class="btn resultat-bouton w-100">Réaliser une nouvelle recherche</a>
+                <form id="actualiser-form" method="post" action="{{ url_for('projection.actualiser') }}" class="w-100">
+                    <input type="hidden" name="commune" value="{{ commune.code_insee }}">
+                    <input type="hidden" name="culture" value="{{ culture.id_culture }}">
+                    <input type="hidden" name="horizon" value="{{ horizon.id_temps }}">
+                    <button type="submit" class="btn resultat-bouton-secondaire w-100">Actualiser les valeurs</button>
+                </form>
+            </div>
         </section>
 
         <section class="resultat-carte" aria-label="Carte du territoire">
             <div id="carte-territoire"></div>
-            <div class="resultat-legende">
-                {% for cle, nom in [("viable", "Viable"), ("menacee", "Menacée"), ("non-viable", "Non viable")] %}
-                <div class="legende-item"><span class="legende-point legende-{{ cle }}"></span><span>{{ nom }}</span></div>
-                {% endfor %}
-            </div>
         </section>
     </div>
 
@@ -179,13 +189,16 @@
 
 <script>
 document.addEventListener("DOMContentLoaded", () => {
-    const statut = {{ statut_culture | tojson }};
-    const statuts = {
-        viable: ["viable", "#74D14C"],
-        menacee: ["menacée", "#F7DA4E"],
-        non_viable: ["non viable", "#ECA454"]
-    };
-    const [libelle, couleur] = statuts[statut] || ["non calculé", "#999999"];
+    const actualiserForm = document.getElementById("actualiser-form");
+    if (actualiserForm) {
+        actualiserForm.addEventListener("submit", () => {
+            if (window.afficherChargement) {
+                window.afficherChargement("Actualisation des données en cours...");
+            }
+        });
+    }
+
+    const couleur = "#6b7d43";
 
     if (typeof L !== "undefined") {
         const position = [{{ commune.latitude | tojson }}, {{ commune.longitude | tojson }}];
@@ -196,7 +209,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }).addTo(carte);
 
         const popup = document.createElement("div");
-        popup.textContent = {{ commune.nom_commune | tojson }} + " : statut " + libelle;
+        popup.textContent = {{ commune.nom_commune | tojson }};
         const halo = L.divIcon({ className: "resultat-halo", iconSize: [60, 60],
             html: '<span style="background:' + couleur + '"></span>' });
         L.marker(position, { icon: halo, interactive: false, keyboard: false }).addTo(carte);
