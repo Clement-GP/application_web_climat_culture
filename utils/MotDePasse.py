@@ -8,12 +8,13 @@ import bcrypt
 
 
 class MotDePasse:
-    _poivre: str = os.environ.get("POIVRE", "YaUgScLHNE+wBW57Bb9CGw")
-
     @staticmethod
     def _poivrer(mdp_clair: str) -> bytes:
+        poivre = os.environ.get("POIVRE", "").strip()
+        if not poivre:
+            raise RuntimeError("La variable d'environnement POIVRE est obligatoire")
         return hmac.new(
-            MotDePasse._poivre.encode("utf-8"),
+            poivre.encode("utf-8"),
             mdp_clair.encode("utf-8"),
             hashlib.sha256,
         ).hexdigest().encode("utf-8")

@@ -23,7 +23,23 @@ class Config:
     DB_HOST = os.getenv("DB_HOST")
     DB_NAME = os.getenv("DB_NAME")
     SECRET_KEY_FLASK = os.getenv("SECRET_KEY_FLASK")
+    MIN_PASSWORD_LENGTH = 12
+    LOGIN_MAX_ATTEMPTS = 5
+    LOGIN_ATTEMPT_WINDOW_SECONDS = 15 * 60
     ANONYMOUS_SESSION_TIMEOUT_MINUTES = 30
+
+    @classmethod
+    def validate_environment(cls):
+        """Refuse de démarrer si les secrets indispensables sont absents."""
+        missing = [
+            name for name in ("SECRET_KEY_FLASK", "POIVRE")
+            if not os.getenv(name, "").strip()
+        ]
+        if missing:
+            raise RuntimeError(
+                "Variables d'environnement obligatoires absentes : "
+                + ", ".join(missing)
+            )
     
     @classmethod
     def db_url(cls):
