@@ -1,3 +1,5 @@
+import logging
+
 from flask import render_template, Blueprint, request, redirect, jsonify, url_for
 from flask_login import current_user
 from utils.sessionFlask import SessionFlask
@@ -5,6 +7,12 @@ from models.indicateurs_utils import *
 
 
 projection_bp = Blueprint('projection', __name__)
+logger = logging.getLogger(__name__)
+
+
+def erreur_generique(message):
+    logger.exception(message)
+    return render_template("error.html"), 500
 
 def proprietaire_courant():
     """Identifie l'utilisateur connecté ou le visiteur anonyme."""
@@ -18,8 +26,8 @@ def projection():
     """Affiche le formulaire de sélection de commune et de culture pour la projection."""
     try:
         return render_template("projection/projection.html", **lister_choix_projection())
-    except Exception as e:
-        return render_template("error.html", erreur=str(e))
+    except Exception:
+        return erreur_generique("Échec lors de l'affichage de la projection")
 
 
 @projection_bp.route("/projection/resultat", methods=["GET"])
@@ -31,10 +39,11 @@ def resultat():
             request.args.get("horizon"),
             proprietaire_courant(),
         )
-    except ErreurEnregistrement as e:
-        return render_template("error.html", erreur=str(e))
-    except Exception as e:
-        return render_template("error.html", erreur=str(e))
+    except ErreurEnregistrement:
+        logger.exception("Erreur d'enregistrement lors du calcul de projection")
+        return render_template("error.html"), 400
+    except Exception:
+        return erreur_generique("Échec lors du calcul de projection")
 
     return render_template("projection/resultat.html", **donnees)
 
@@ -44,8 +53,8 @@ def historique():
     try:
         donnees = recuperer_historique(proprietaire_courant())
         return render_template("projection/historique.html", **donnees)
-    except Exception as e:
-        return render_template("error.html", erreur=str(e))
+    except Exception:
+        return erreur_generique("Échec lors de la récupération de l'historique")
 
 
 @projection_bp.route("/projection/actualiser", methods=["POST"])
@@ -57,8 +66,8 @@ def actualiser():
         horizon = request.form.get("horizon")
         actualiser_indicateurs(commune, horizon)
         return redirect(url_for("projection.resultat", commune=commune, culture=culture, horizon=horizon))
-    except Exception as e:
-        return render_template("error.html", erreur=str(e))
+    except Exception:
+        return erreur_generique("Échec lors de l'actualisation des indicateurs")
 
 
 @projection_bp.route("/projection/clear", methods=["POST"])
@@ -66,8 +75,8 @@ def clear():
     try:
         supprimer_indicateurs(proprietaire_courant())
         return redirect("/projection/historique")
-    except Exception as e:
-        return render_template("error.html", erreur=str(e))
+    except Exception:
+        return erreur_generique("Échec lors de la suppression des indicateurs")
 
 
 @projection_bp.route("/projection/session/clear", methods=["POST"])
@@ -77,5 +86,6 @@ def clear_anonymous_session():
         if not current_user.is_authenticated:
             supprimer_indicateurs(proprietaire_courant(), anonymes_seulement=True)
         return jsonify({"ok": True})
-    except Exception as e:
-        return jsonify({"ok": False, "erreur": str(e)}), 500
+    except Exception:
+        logger.exception("Échec lors du nettoyage de la session anonyme")
+        return jsonify({"ok": False, "erreur": "Une erreur est survenue"}), 500
