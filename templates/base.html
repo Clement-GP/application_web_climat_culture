@@ -2,6 +2,7 @@
 <html lang="fr">
     <head>
         <meta charset="utf-8">
+        <meta name="csrf-token" content="{{ csrf_token() }}">
         <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/logo_ble_noir.svg') }}">
         <title>{% block titre %}{% endblock %}</title>
         
@@ -149,7 +150,15 @@
                 const dureeSession = 30 * 60 * 1000;
                 const supprimerSessionAnonyme = () => {
                     if (!sessionExpiree) {
-                        navigator.sendBeacon('{{ url_for("projection.clear_anonymous_session") }}');
+                        fetch('{{ url_for("projection.clear_anonymous_session") }}', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/x-www-form-urlencoded',
+                                'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content
+                            },
+                            body: 'csrf_token=' + encodeURIComponent(document.querySelector('meta[name="csrf-token"]').content),
+                            keepalive: true
+                        });
                     }
                 };
                 const reinitialiserExpiration = () => {
