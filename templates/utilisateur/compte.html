@@ -15,6 +15,7 @@
             <a class="btn btn-outline-theme w-100" href="{{ url_for('utilisateur.formulaireMotDePasse') }}">Changer mon mot de passe</a>
         </div>
         <form method="post" action="{{ url_for('utilisateur.suppressionUtilisateur') }}" class="auth-form account-delete-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div>
                 <label for="mdp" class="form-label">Mot de passe</label>
                 <div class="password-field">
