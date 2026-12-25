@@ -7,18 +7,18 @@
     <div class="form-card">
         <h1 class="form-title">Questions fréquentes</h1>
 
-        <div class="accordion" id="faq-agrimat">
+        <div class="accordion accordion-faq" id="faq-agrimat">
             <div class="accordion-item">
                 <h2 class="accordion-header" id="faq-donnees-titre">
-                    <button class="accordion-button" type="button" data-bs-toggle="collapse"
-                            data-bs-target="#faq-donnees" aria-expanded="true" aria-controls="faq-donnees">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
+                            data-bs-target="#faq-donnees" aria-expanded="false" aria-controls="faq-donnees">
                         D'où viennent les données climatiques ?
                     </button>
                 </h2>
-                <div id="faq-donnees" class="accordion-collapse collapse show" aria-labelledby="faq-donnees-titre">
+                <div id="faq-donnees" class="accordion-collapse collapse" aria-labelledby="faq-donnees-titre">
                     <div class="accordion-body">
-                        Les séries climatiques proviennent des API Archive et Climate d’<a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo.com</a>.
-                        Elles sont fournies sous licence <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer"><strong>CC BY 4.0</strong></a>.
+                        Les séries climatiques proviennent des API Archive et Climate d’<a class="faq-lien" href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer"><strong>Open-Meteo.com</strong></a>.
+                        Elles sont fournies sous licence <a class="faq-lien" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer"><strong>CC BY 4.0</strong></a>.
                     </div>
                 </div>
             </div>
@@ -48,7 +48,7 @@
                 <div id="faq-indicateurs" class="accordion-collapse collapse" aria-labelledby="faq-indicateurs-titre">
                     <div class="accordion-body">
                         Agrimat présente les jours de gel, les jours de stress thermique, les jours à température optimale,
-                        les degrés-jours de croissance (GDD) et le bilan hydrique annuel. Les seuils varient selon la culture et leurs sources sont détaillées dans <a href="{{ url_for('accueil.apropos') }}">À propos</a>.
+                        les degrés-jours de croissance (GDD) et le bilan hydrique annuel. Les seuils varient selon la culture et leurs sources sont détaillées dans <a class="faq-lien" href="{{ url_for('accueil.apropos') }}"><strong>À propos</strong></a>.
                     </div>
                 </div>
             </div>
