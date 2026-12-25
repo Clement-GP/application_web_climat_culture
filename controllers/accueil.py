@@ -11,3 +11,9 @@ def index():
 def apropos():
     return render_template("accueil/apropos.html",
                            sources=get_sources_data(), technologies=get_technologies_data(),)
+
+
+@accueil_bp.route("/faq")
+def faq():
+    """Répond aux questions fréquentes sur les données et les résultats."""
+    return render_template("accueil/faq.html")
