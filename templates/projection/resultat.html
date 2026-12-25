@@ -26,7 +26,7 @@
             {% set evols = [] %}{% set corriges = [] %}
             {% for m in modeles %}
                 {% set _ = evols.append(m.horizon - m.passe) %}
-                {% set _ = corriges.append([reel + m.horizon - m.passe, 0] | max) %}
+                {% set _ = corriges.append(corriger_par_anomalie(reel, m.passe, m.horizon)) %}
             {% endfor %}
             <tr>
                 <th scope="row">{{ nom }} ({{ unite }})</th>
@@ -101,7 +101,7 @@
             ("Degrés-jours (GDD)", "°C·jour", moyenne_gdd_reel, moyenne_gdd_passe, moyenne_gdd_horizon),
             ("Pluie annuelle", "mm/an", moyenne_bilan_hyd_reel, moyenne_bilan_hyd_passe, moyenne_bilan_hyd_horizon),
         ] %}
-        {% set corrige = [reel + futur - passe, 0] | max %}
+        {% set corrige = corriger_par_anomalie(reel, passe, futur) %}
         <div class="resultat-chiffre">
             <h3>{{ nom }}</h3>
             <p><span class="resultat-valeur" data-valeur="{{ corrige }}">{{ corrige | round(1) }}</span> <small>{{ unite }}</small></p>
