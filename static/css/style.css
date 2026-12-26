@@ -861,14 +861,6 @@ h1 {
 /*============= Sources des cultures ===========*/
 /*==============================================*/
 
-.sources-intro {
-    color: #636363;
-    font-size: 1rem;
-    line-height: 1.7;
-    text-align: justify;
-    margin-bottom: 1.5rem;
-}
-
 .accordion-sources {
     margin-top: 1.5rem;
 }
@@ -1235,4 +1227,49 @@ h1 {
 @media (max-width: 992px) {
     .resultat-hero, .resultat-intro { grid-template-columns: minmax(0, 1fr); }
     .resultat-carte { min-height: 340px; }
+}
+
+
+/*==============================================*/
+/*===================== FAQ ====================*/
+/*==============================================*/
+
+.accordion-faq {
+    margin-top: 1.5rem;
+}
+
+.accordion-faq .accordion-button {
+    background-color: #ffffff;
+    color: #000000;
+    font-weight: 700;
+    font-size: 1rem;
+    padding: 1.1rem 1.25rem;
+    box-shadow: none;
+}
+
+.accordion-faq .accordion-item {
+    background-color: #ffffff;
+    border: 1px solid #e2e2d8;
+    border-radius: 8px;
+    margin-bottom: 0.75rem;
+    overflow: hidden;
+}
+
+.accordion-faq .accordion-button:not(.collapsed) {
+    background-color: #e8e8df;
+    color: #000000;
+}
+
+.accordion-faq .accordion-button:focus {
+    box-shadow: none;
+    border-color: #d4d4cc;
+}
+
+.accordion-sources .accordion-body {
+    padding: 1.25rem;
+    background-color: #ffffff;
+}
+
+.faq-lien{
+    color : #303030 !important;
 }

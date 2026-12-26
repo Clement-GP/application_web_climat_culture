@@ -230,6 +230,7 @@ L'application est disponible sur <http://127.0.0.1:5000>. Le mode debug de `app.
 | --- | --- | --- |
 | `/` | GET | Accueil |
 | `/apropos` | GET | Sources, technologies et crédits |
+| `/faq` | GET | Questions fréquentes sur les données, les indicateurs et l'historique |
 | `/projection` | GET | Formulaire de sélection |
 | `/projection/resultat` | GET | Résultat (paramètres `commune`, `culture`, `horizon`) |
 | `/projection/historique` | GET | Historique du visiteur ou du compte |
@@ -248,7 +249,7 @@ L'application est disponible sur <http://127.0.0.1:5000>. Le mode debug de `app.
 
 ## Tests
 
-20 tests unitaires portent sur le client Open-Meteo et son cache. Les appels réseau sont simulés : aucune connexion n'est nécessaire.
+Les tests unitaires couvrent le client Open-Meteo et son cache, les indicateurs agro-climatiques, la correction par anomalies, l'isolation des historiques et les routes Flask. Les appels réseau et les accès à la base sont simulés : aucune connexion n'est nécessaire.
 
 ```bash
 python -m unittest discover -s tests -v
@@ -256,7 +257,7 @@ python -m unittest discover -s tests -v
 
 Les modules `services/openMeteoAPI.py` et `services/cachedOpenMeteoAPI.py` peuvent aussi être lancés directement pour une démonstration en ligne de commande.
 
-Le calcul des indicateurs, la correction par anomalies, l'isolation entre utilisateurs et les routes ne sont pas encore couverts par des tests (voir [Limites connues](#limites-connues-et-travaux-restants)).
+La page [FAQ](/faq) rappelle notamment la provenance des données, la licence CC BY 4.0 d'Open-Meteo, les limites d'interprétation et la méthode de correction par anomalies.
 
 ## Déploiement sur AlwaysData
 

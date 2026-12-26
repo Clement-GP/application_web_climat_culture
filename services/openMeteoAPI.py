@@ -57,12 +57,6 @@ class OpenMeteoClient:
         Returns:
             La clé API nettoyée si elle est trouvée et non vide, `None` sinon.
         """
-        cle = os.getenv("OPENMETEO_API_KEY")
-        if cle:
-            cle_nettoyee = cle.strip().strip("\"'")
-            if cle_nettoyee:
-                return cle_nettoyee
-
         chemins_a_tester: list[str] = []
         if chemin_env:
             if os.path.isdir(chemin_env):
@@ -70,6 +64,11 @@ class OpenMeteoClient:
             else:
                 chemins_a_tester.append(chemin_env)
         else:
+            cle = os.getenv("OPENMETEO_API_KEY")
+            if cle:
+                cle_nettoyee = cle.strip().strip("\"'")
+                if cle_nettoyee:
+                    return cle_nettoyee
             dossier_services = os.path.dirname(os.path.abspath(__file__))
             dossier_racine = os.path.dirname(dossier_services)
             chemins_a_tester.extend([

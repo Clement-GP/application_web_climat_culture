@@ -37,6 +37,11 @@ class ErreurEnregistrement(Exception):
     """Échec de la sauvegarde d'un indicateur."""
 
 
+def corriger_par_anomalie(reel_passe, modele_passe, modele_horizon):
+    """Applique la correction additive par anomalies, sans valeur négative."""
+    return max(0, reel_passe + (modele_horizon - modele_passe))
+
+
 def calculer_moyenne_stress_annuel(donnees_tmax, seuil_stress):
     if not donnees_tmax or "date" not in donnees_tmax or "t_max" not in donnees_tmax:
         return 0

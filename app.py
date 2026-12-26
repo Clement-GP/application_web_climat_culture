@@ -7,6 +7,7 @@ from config import Config
 Config.validate_environment()
 
 from models.utilisateurConnecte import login_manager
+from models.indicateurs_utils import corriger_par_anomalie
 from controllers.accueil import accueil_bp
 from controllers.projection import projection_bp
 from controllers.utilisateur import utilisateur_bp
@@ -16,6 +17,7 @@ app.secret_key = Config.get_secret_key()
 app.config["PERMANENT_SESSION_LIFETIME"] = Config.ANONYMOUS_SESSION_TIMEOUT_MINUTES * 60
 
 login_manager.init_app(app)
+app.jinja_env.globals["corriger_par_anomalie"] = corriger_par_anomalie
 login_manager.login_view = "utilisateur.formulaireUtilisateur"  # type: ignore
     
 app.register_blueprint(accueil_bp)
