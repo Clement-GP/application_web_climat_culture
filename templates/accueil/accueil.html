@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block titre %}Page d'accueil{% endblock %}
+
+{% block contenu %}
+<div class="accueil1">
+    <div class="row g-0">
+        <div class="col-7 text-accueil">
+            <div>
+                <h1>Climat & Cultures</h1>
+                <p class="p-accueil">Choisissez votre commune et une culture, puis explorez les projections climatiques et
+                    les indicateurs agro-climatiques associés.</p>
+                <a href="{{ url_for('projection.projection') }}" class="btn btn-dark bouton-accueil">Explorer mon territoire</a>
+            </div>
+        </div>
+        <div class="col accueil img">
+            <img src="{{ url_for('static', filename='images/champ.png') }}" alt="Champ agricole">
+        </div>
+    </div>
+</div>
+
+<div class="accueil2">
+    <div class="row g-0">
+        <div class="col accueil img">
+            <img src="{{ url_for('static', filename='images/champ2.jpg') }}" alt="Champ agricole">
+        </div>
+        <div class="col-7 text-accueil">
+            <div>
+                <h1>Anticipez l’agriculture de demain</h1>
+                <p class="p-accueil">Le climat évolue, et avec lui les conditions de production agricole. 
+                    Climat & Cultures vous aide à comprendre l’évolution climatique de votre territoire et 
+                    à identifier les cultures qui pourront rester viables à l’horizon 2050.</p>
+            </div>
+        </div>
+        
+    </div>
+</div>
+{% endblock %}
