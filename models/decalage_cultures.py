@@ -16,6 +16,13 @@ def verifier_stress_thermique(nb_jours_stress, max_jours_stress):
 
     return nb_jours_stress <= max_jours_stress
 
+# Indicateur non exploité à fond puisqu'on calcule uniquement les précipitations annuelles.
+def verifier_risque_hydrique(bilan_hydrique, seuil_minimal):
+    if bilan_hydrique is None or seuil_minimal is None:
+        return None
+
+    return bilan_hydrique >= seuil_minimal
+
 print("Test des fonctions de vérification de la maturité :")
 print(verifier_maturite(1400, 1600))
 print(verifier_maturite(1800, 1600))
@@ -31,3 +38,9 @@ print(verifier_stress_thermique(12, 20))
 print(verifier_stress_thermique(30, 20))
 print(verifier_stress_thermique(20, 20))
 print(verifier_stress_thermique(None, 20))
+
+print("Test des fonctions de vérification du risque hydrique :")
+print(verifier_risque_hydrique(50, -100))
+print(verifier_risque_hydrique(-150, -100))
+print(verifier_risque_hydrique(-100, -100))
+print(verifier_risque_hydrique(None, -100))
