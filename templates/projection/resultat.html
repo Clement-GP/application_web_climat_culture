@@ -90,8 +90,9 @@
         <div>
             <p><strong>Futur corrigé</strong> : le réel passé, plus l’évolution annoncée par chaque modèle
             (son futur moins son passé), sans descendre sous zéro, sauf pour le bilan hydrique. Les tableaux donnent la fourchette
-            entre les modèles ; les chiffres clés en donnent la moyenne. Sur les graphes, la zone claire
-            au-dessus de chaque barre représente cette fourchette.</p>
+            entre les modèles ; les chiffres clés en donnent la moyenne. Sur les graphes, la zone claire représente cette fourchette,
+            sauf pour le bilan hydrique où les barres représentent
+            directement les valeurs minimales et maximales.</p>
             <p>C’est la valeur à retenir, car les chiffres bruts des modèles peuvent être décalés.
             « Réel passé » vient des données d’archive.</p>
         </div>
@@ -277,9 +278,13 @@ document.addEventListener("DOMContentLoaded", () => {
             ctx.fillStyle = texte;
             ctx.font = "bold 12px sans-serif";
             ctx.textAlign = "center";
-            chart.getDatasetMeta(1).data.forEach((barre, i) => {
+            chart.getDatasetMeta(chart.data.datasets.length - 1).data.forEach((barre, i) => {
                 const [lo, hi] = bornes[i];
-                ctx.fillText(lo === hi ? fmt(lo) : fmt(lo) + " – " + fmt(hi), barre.x, barre.y - 6);
+                ctx.fillText(
+                    lo === hi ? fmt(lo) : fmt(lo) + " à " + fmt(hi),
+                    barre.x,
+                    chart.scales.y.getPixelForValue(hi) - 6
+                );
             });
             ctx.restore();
         }
@@ -334,12 +339,20 @@ document.addEventListener("DOMContentLoaded", () => {
             type: "bar",
             data: {
                 labels: noms,
-                datasets: [
+                datasets: autoriserNegatif ? [
+                    {
+                        label: "Bilan hydrique",
+                        data: bornes,
+                        backgroundColor: teintes,
+                        maxBarThickness: 90,
+                        minBarLength: 3
+                    }
+                ] : [
                     { label: "Minimum", data: bornes.map(b => b[0]),
-                      backgroundColor: teintes, stack: "s", maxBarThickness: 90 },
+                    backgroundColor: teintes, stack: "s", maxBarThickness: 90 },
                     { label: "Fourchette entre modèles", data: bornes.map(b => arrondi(b[1] - b[0])),
-                      backgroundColor: teintes.map(c => c + "55"), borderColor: teintes,
-                      borderWidth: 2, borderSkipped: false, stack: "s", maxBarThickness: 90 }
+                    backgroundColor: teintes.map(c => c + "55"), borderColor: teintes,
+                    borderWidth: 2, borderSkipped: false, stack: "s", maxBarThickness: 90 }
                 ]
             },
             options: {
@@ -364,9 +377,9 @@ document.addEventListener("DOMContentLoaded", () => {
                     }
                 },
                 scales: {
-                    x: { stacked: true, ticks: { color: texte }, grid: { display: false } },
+                    x: { stacked: !autoriserNegatif, ticks: { color: texte }, grid: { display: false } },
                     y: {
-                        stacked: true,
+                        stacked: !autoriserNegatif,
                         beginAtZero: true,
                         grace: "15%",
                         suggestedMax: seuil === null ? undefined : seuil * 1.15,
