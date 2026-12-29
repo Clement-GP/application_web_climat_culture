@@ -1,5 +1,6 @@
 """Tests de contrat HTTP des routes Flask, indépendants de la base réelle."""
 
+import os
 from pathlib import Path
 import sys
 import unittest
@@ -10,6 +11,11 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+# L'application exige ces variables dès l'import. Valeurs factices : ni fichier
+# .env ni base de données ne sont nécessaires pour ces tests.
+for nom in ("SECRET_KEY_FLASK", "POIVRE", "DB_USER", "DB_PASSWORD", "DB_HOST", "DB_NAME"):
+    os.environ.setdefault(nom, "test")
+
 from app import app
 from controllers import projection as projection_controller
 from models.utilisateurConnecte import UtilisateurConnecte
@@ -19,6 +25,17 @@ class TestRoutes(unittest.TestCase):
     def setUp(self):
         app.config.update(TESTING=True, SECRET_KEY="cle-de-test")
         self.client = app.test_client()
+
+    def post(self, chemin, data=None):
+        """Envoie un POST avec un jeton CSRF valide."""
+        with self.client.session_transaction() as session:
+            session["csrf_token"] = "jeton-de-test"
+        return self.client.post(chemin, data={**(data or {}), "csrf_token": "jeton-de-test"})
+
+    def test_post_sans_jeton_csrf_est_rejete(self):
+        with self.assertLogs(app.logger, "WARNING"):
+            response = self.client.post("/projection/clear")
+        self.assertEqual(response.status_code, 400)
 
     def test_pages_publiques_et_faq(self):
         for chemin in ("/", "/apropos", "/faq", "/utilisateur/formulaireConnexion", "/utilisateur/formulaireUtilisateur"):
@@ -44,9 +61,11 @@ class TestRoutes(unittest.TestCase):
 
     @patch.object(projection_controller, "calculer_projection", side_effect=ValueError("paramètres invalides"))
     def test_route_resultat_transmet_le_proprietaire_anonyme(self, calculer):
-        response = self.client.get("/projection/resultat?commune=75000&culture=1&horizon=2")
-        self.assertEqual(response.status_code, 200)
-        self.assertIn(b"param", response.data)
+        with self.assertLogs(projection_controller.logger, "ERROR"):
+            response = self.client.get("/projection/resultat?commune=75000&culture=1&horizon=2")
+        self.assertEqual(response.status_code, 500)
+        # Le détail de l'erreur ne doit pas être montré au visiteur
+        self.assertNotIn("paramètres invalides".encode(), response.data)
         proprietaire = calculer.call_args.args[3]
         self.assertIn("id_session", proprietaire)
         self.assertTrue(proprietaire["id_session"])
@@ -60,7 +79,7 @@ class TestRoutes(unittest.TestCase):
 
     @patch.object(projection_controller, "actualiser_indicateurs")
     def test_route_actualiser_redirige_vers_le_resultat(self, actualiser):
-        response = self.client.post("/projection/actualiser", data={
+        response = self.post("/projection/actualiser", data={
             "commune": "75000", "culture": "1", "horizon": "2"
         })
         self.assertEqual(response.status_code, 302)
@@ -69,12 +88,12 @@ class TestRoutes(unittest.TestCase):
 
     @patch.object(projection_controller, "supprimer_indicateurs")
     def test_routes_de_suppression_utilisent_la_session_du_visiteur(self, supprimer):
-        response = self.client.post("/projection/clear")
+        response = self.post("/projection/clear")
         self.assertEqual(response.status_code, 302)
         proprietaire = supprimer.call_args.args[0]
         self.assertIn("id_session", proprietaire)
 
-        response = self.client.post("/projection/session/clear")
+        response = self.post("/projection/session/clear")
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.json["ok"])
         self.assertTrue(supprimer.call_args.kwargs["anonymes_seulement"])
