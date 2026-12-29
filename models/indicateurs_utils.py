@@ -4,6 +4,8 @@ Ce module ne dépend pas de Flask : le propriétaire des recherches lui est
 passé en paramètre.
 """
 import time
+import math 
+from datetime import date
 
 from sqlalchemy.dialects.mysql import insert
 from sqlalchemy.exc import SQLAlchemyError
@@ -113,6 +115,47 @@ def calculer_moyenne_pluie_annuelle(donnees_eau):
     if not par_annee:
         return 0
     return round(sum(par_annee.values()) / len(par_annee), 2)
+
+def calculer_rayonnement_solaire(latitude, date_jour):
+    jour = date.fromisoformat(str(date_jour)).timetuple().tm_yday
+    phi = math.radians(latitude)
+
+    dr = 1 + 0.033 * math.cos(2 * math.pi * jour / 365)
+
+    delta = 0.409 * math.sin(
+        2 * math.pi * jour / 365 - 1.39
+    )
+
+    angle = -math.tan(phi) * math.tan(delta)
+    ws = math.acos(max(-1, min(1, angle)))
+
+    ra = (24 * 60 / math.pi) * 0.0820 * dr * (
+        ws * math.sin(phi) * math.sin(delta)
+        + math.cos(phi) * math.cos(delta) * math.sin(ws)
+    )
+
+    return ra
+
+def calculer_et0(tmin, tmax, tmoy, latitude, date_jour):
+    if None in (tmin, tmax, tmoy):
+        return None
+
+    ra = calculer_rayonnement_solaire(latitude, date_jour)
+
+    amplitude = float(tmax) - float(tmin)
+
+    if amplitude < 0:
+        return None
+
+    et0 = (
+        0.0023
+        * (float(tmoy) + 17.8)
+        * math.sqrt(amplitude)
+        * ra
+        * 0.408
+    )
+
+    return max(0, et0)
 
 # Correspondance facile à modifier : {nom interne: (variable Open-Meteo, clé de sortie)}
 VARIABLES_METEO = {
