@@ -26,7 +26,10 @@
             {% set evols = [] %}{% set corriges = [] %}
             {% for m in modeles %}
                 {% set _ = evols.append(m.horizon - m.passe) %}
-                {% set _ = corriges.append(corriger_par_anomalie(reel, m.passe, m.horizon)) %}
+                {% set _ = corriges.append(corriger_par_anomalie(
+                    reel, m.passe, m.horizon,
+                    autoriser_negatif=(nom == "Bilan hydrique")
+            )       ) %}
             {% endfor %}
             <tr>
                 <th scope="row">{{ nom }} ({{ unite }})</th>
@@ -86,7 +89,7 @@
         <h2>Ce qui attend la culture en {{ horizon.annee_horizon }}</h2>
         <div>
             <p><strong>Futur corrigé</strong> : le réel passé, plus l’évolution annoncée par chaque modèle
-            (son futur moins son passé), sans descendre sous zéro. Les tableaux donnent la fourchette
+            (son futur moins son passé), sans descendre sous zéro, sauf pour le bilan hydrique. Les tableaux donnent la fourchette
             entre les modèles ; les chiffres clés en donnent la moyenne. Sur les graphes, la zone claire
             au-dessus de chaque barre représente cette fourchette.</p>
             <p>C’est la valeur à retenir, car les chiffres bruts des modèles peuvent être décalés.
@@ -100,9 +103,12 @@
             ("Jours de stress thermique", "j/an", moyenne_stress_reel, moyenne_stress_passe, moyenne_stress_horizon),
             ("Jours à température optimale", "j/an", moyenne_topt_reel, moyenne_topt_passe, moyenne_topt_horizon),
             ("Degrés-jours (GDD)", "°C·jour", moyenne_gdd_reel, moyenne_gdd_passe, moyenne_gdd_horizon),
-            ("Pluie annuelle", "mm/an", moyenne_bilan_hyd_reel, moyenne_bilan_hyd_passe, moyenne_bilan_hyd_horizon),
+            ("Bilan hydrique", "mm/an", moyenne_bilan_hyd_reel, moyenne_bilan_hyd_passe, moyenne_bilan_hyd_horizon),
         ] %}
-        {% set corrige = corriger_par_anomalie(reel, passe, futur) %}
+        {% set corrige = corriger_par_anomalie(
+            reel, passe, futur,
+            autoriser_negatif=(nom == "Bilan hydrique")
+        ) %}
         <div class="resultat-chiffre">
             <h3>{{ nom }}</h3>
             <p><span class="resultat-valeur" data-valeur="{{ corrige }}">{{ corrige | round(1) }}</span> <small>{{ unite }}</small></p>
@@ -116,7 +122,7 @@
         <button type="button" class="resultat-onglet" role="tab" aria-selected="false" aria-controls="detail-stress" data-cible="detail-stress">Stress thermique</button>
         <button type="button" class="resultat-onglet" role="tab" aria-selected="false" aria-controls="detail-topt" data-cible="detail-topt">Température optimale</button>
         <button type="button" class="resultat-onglet" role="tab" aria-selected="false" aria-controls="detail-gdd" data-cible="detail-gdd">GDD</button>
-        <button type="button" class="resultat-onglet" role="tab" aria-selected="false" aria-controls="detail-eau" data-cible="detail-eau">Pluie annuelle</button>
+        <button type="button" class="resultat-onglet" role="tab" aria-selected="false" aria-controls="detail-eau" data-cible="detail-eau">Bilan Hydrique</button>
     </div>
 
     <div class="resultat-graphes">
@@ -170,14 +176,17 @@
             </details>
         </section>
         <section id="detail-eau" class="projection-card resultat-indicateur-detail" role="tabpanel" hidden>
-            <h2>Pluie annuelle</h2>
-            <p>La culture a besoin de {{ culture.besoin_eau_mm }} mm d’eau ; la pluie annuelle ne tombe pas forcément pendant sa période de croissance.</p>
+            <h2>Bilan Hydrique</h2>
+            <p>Le bilan hydrique correspond à la différence entre les précipitations
+            et l’évapotranspiration de référence (ET0).
+            Une valeur négative indique un déficit hydrique,
+            tandis qu’une valeur positive indique un excédent hydrique.</p>
             <div class="resultat-canvas">
-                <canvas id="graphe-eau" role="img" aria-label="Pluie annuelle par modèle"></canvas>
+                <canvas id="graphe-eau" role="img" aria-label="Bilan Hydrique par modèle"></canvas>
             </div>
             <details class="resultat-details">
                 <summary>Voir les chiffres détaillés</summary>
-                {{ tableau([("Pluie", "mm/an", moyenne_bilan_hyd_reel, modeles_bilan_hyd)]) }}
+                {{ tableau([("Bilan hydrique", "mm/an", moyenne_bilan_hyd_reel, modeles_bilan_hyd)]) }}
             </details>
         </section>
         </div>
@@ -279,9 +288,13 @@ document.addEventListener("DOMContentLoaded", () => {
     // modeles : [{nom, passe, horizon}, …]
     // Une seule barre par catégorie ; la zone claire au-dessus du minimum
     // représente la fourchette entre les modèles.
-    function graphe(id, reelMoyen, modeles, unite, seuil = null) {
+    function graphe(id, reelMoyen, modeles, unite, seuil = null, autoriserNegatif = false) {
         // Méthode des anomalies, appliquée modèle par modèle
-        const corriges = modeles.map(m => Math.max(0, arrondi(reelMoyen + m.horizon - m.passe)));
+        const corriges = modeles.map(m => {
+            const resultat = arrondi(reelMoyen + m.horizon - m.passe);
+
+            return autoriserNegatif ? resultat : Math.max(0, resultat);
+        });
         const colonnes = [
             [reelMoyen],
             modeles.map(m => m.passe),
@@ -371,8 +384,10 @@ document.addEventListener("DOMContentLoaded", () => {
     graphe("graphe-topt", {{ moyenne_topt_reel | tojson }}, {{ modeles_topt | tojson }}, "j/an");
     graphe("graphe-gdd", {{ moyenne_gdd_reel | tojson }}, {{ modeles_gdd | tojson }},
         "°C·jour", {{ culture.gdd_maturite_cj | tojson }});
-    graphe("graphe-eau", {{ moyenne_bilan_hyd_reel | tojson }}, {{ modeles_bilan_hyd | tojson }},
-        "mm/an", {{ culture.besoin_eau_mm | tojson }});
+    graphe("graphe-eau",
+        {{ moyenne_bilan_hyd_reel | tojson }},
+        {{ modeles_bilan_hyd | tojson }},
+        "mm/an", null, true);
 });
 </script>
 
