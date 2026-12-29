@@ -543,10 +543,3 @@ def supprimer_indicateurs(proprietaire, anonymes_seulement=False):
         session.commit()
     finally:
         session.close()
-
-if __name__ == "__main__":
-    print(corriger_par_anomalie(-50, -80, -200))
-
-    print(corriger_par_anomalie(
-        -50, -80, -200, autoriser_negatif=True
-    ))
