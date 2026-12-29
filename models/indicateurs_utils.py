@@ -157,6 +157,39 @@ def calculer_et0(tmin, tmax, tmoy, latitude, date_jour):
 
     return max(0, et0)
 
+def calculer_moyenne_bilan_hydrique_annuel(meteo, latitude):
+    par_annee = {}
+
+    dates = meteo["eau"]["date"]
+
+    if not dates:
+        raise ValueError("Aucune donnée météorologique")
+
+    for i, date_jour in enumerate(dates):
+        precip = meteo["eau"]["precip"][i]
+        tmin = meteo["tmin"]["t_min"][i]
+        tmax = meteo["tmax"]["t_max"][i]
+        tmoy = meteo["tmoy"]["t_moy"][i]
+
+        et0 = calculer_et0(
+            tmin, tmax, tmoy, latitude, date_jour
+        )
+
+        if precip is None or et0 is None:
+            raise ValueError("Données hydriques incomplètes")
+
+        bilan = float(precip) - et0
+
+        annee = str(date_jour)[:4]
+
+        par_annee[annee] = (
+            par_annee.get(annee, 0) + bilan
+        )
+
+    return round(
+        sum(par_annee.values()) / len(par_annee), 2
+    )
+
 # Correspondance facile à modifier : {nom interne: (variable Open-Meteo, clé de sortie)}
 VARIABLES_METEO = {
     "tmin": ("temperature_2m_min", "t_min"),
