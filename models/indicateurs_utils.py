@@ -114,6 +114,69 @@ def calculer_moyenne_pluie_annuelle(donnees_eau):
         return 0
     return round(sum(par_annee.values()) / len(par_annee), 2)
 
+# Seuils en jours par an.
+STRESS_MENACE_J = 30     # au-delà : menacée
+STRESS_CRITIQUE_J = 90   # au-delà : non viable
+TOPT_MIN_J = 30          # en dessous : menacée ; aucun jour : non viable
+
+
+def _futur_corrige(resultats, nom):
+    """Futur corrigé d'un indicateur (méthode des anomalies), ou None si une valeur manque."""
+    reel = resultats[f"moyenne_{nom}_reel"]
+    passe = resultats[f"moyenne_{nom}_passe"]
+    horizon = resultats[f"moyenne_{nom}_horizon"]
+    if reel is None or passe is None or horizon is None:
+        return None
+    return max(0, reel + horizon - passe)
+
+
+def determiner_statut_culture(culture, resultats):
+    """Retourne "viable", "menacee" ou "non_viable" (None si rien n'est évaluable).
+
+    Tous les critères portent sur la valeur future corrigée.
+    Critères critiques (2 points) : GDD sous le seuil de maturité, pluie sous
+    le besoin en eau. Stress thermique et jours à température optimale :
+    1 point si la situation est défavorable, 3 points si elle est rédhibitoire.
+    Score 0 : viable ; 1 à 2 : menacée ; 3 et plus : non viable.
+    """
+    score = 0
+    evalues = 0
+
+    gdd = _futur_corrige(resultats, "gdd")
+    if gdd is not None and culture.gdd_maturite_cj is not None:
+        evalues += 1
+        if gdd < culture.gdd_maturite_cj:
+            score += 2
+
+    eau = _futur_corrige(resultats, "bilan_hyd")
+    if eau is not None and culture.besoin_eau_mm is not None:
+        evalues += 1
+        if eau < culture.besoin_eau_mm:
+            score += 2
+
+    stress = _futur_corrige(resultats, "stress")
+    if stress is not None:
+        evalues += 1
+        if stress > STRESS_CRITIQUE_J:
+            score += 3
+        elif stress > STRESS_MENACE_J:
+            score += 1
+
+    topt = _futur_corrige(resultats, "topt")
+    if topt is not None:
+        evalues += 1
+        if topt < 1:
+            score += 3
+        elif topt < TOPT_MIN_J:
+            score += 1
+
+    if evalues == 0:
+        return None
+    if score == 0:
+        return "viable"
+    return "menacee" if score <= 2 else "non_viable"
+
+
 # Correspondance facile à modifier : {nom interne: (variable Open-Meteo, clé de sortie)}
 VARIABLES_METEO = {
     "tmin": ("temperature_2m_min", "t_min"),
@@ -202,6 +265,7 @@ def calculer_projection(code_insee, id_culture, id_temps, proprietaire):
                 "commune": contexte["commune"],
                 "culture": contexte["culture"],
                 "horizon": contexte["horizon"],
+                "statut_culture": determiner_statut_culture(contexte["culture"], resultats),
                 **resultats,
             }
     raise ErreurEnregistrement("Données modifiées pendant le calcul, veuillez réessayer.")

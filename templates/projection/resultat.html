@@ -44,25 +44,25 @@
 
 {% block contenu %}
 
+{% set libelles = {"viable": "Viable", "menacee": "Menacée", "non_viable": "Non viable"} %}
 <div class="container projection-page resultat-page">
 
     <div class="resultat-hero">
-        <section class="resultat-verdict">
+        <section class="resultat-verdict resultat-verdict-{{ statut_culture }}">
             <div class="resultat-verdict-entete">
                 <span class="resultat-badge">Projection {{ horizon.annee_horizon }}</span>
                 <h1>{{ culture.nom_culture }}</h1>
                 <p class="resultat-lieu">{{ commune.nom_commune }}</p>
             </div>
 
-            <div class="resultat-verdict-infos">
-                <div class="resultat-info-ligne">
-                    <span class="resultat-info-label">Horizon</span>
-                    <span class="resultat-info-valeur">{{ horizon.date_debut }} au {{ horizon.date_fin }}</span>
+            <div>
+                <p class="resultat-statut">{{ libelles.get(statut_culture, "Statut non calculé") }}</p>
+                <div class="resultat-jauge" aria-hidden="true">
+                    {% for cle in ["viable", "menacee", "non_viable"] %}
+                        <span class="jauge-{{ cle }} {% if statut_culture == cle %}actif{% endif %}"></span>
+                    {% endfor %}
                 </div>
-                <div class="resultat-info-ligne">
-                    <span class="resultat-info-label">Coordonnées</span>
-                    <span class="resultat-info-valeur">{{ commune.latitude | round(2) }}° N, {{ commune.longitude | round(2) }}° E</span>
-                </div>
+                <p class="resultat-periode">Horizon du {{ horizon.date_debut }} au {{ horizon.date_fin }}</p>
             </div>
 
             <div class="resultat-actions">
@@ -79,6 +79,11 @@
 
         <section class="resultat-carte" aria-label="Carte du territoire">
             <div id="carte-territoire"></div>
+            <div class="resultat-legende">
+                {% for cle, nom in [("viable", "Viable"), ("menacee", "Menacée"), ("non-viable", "Non viable")] %}
+                <div class="legende-item"><span class="legende-point legende-{{ cle }}"></span><span>{{ nom }}</span></div>
+                {% endfor %}
+            </div>
         </section>
     </div>
 
@@ -199,7 +204,7 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    const couleur = "#6b7d43";
+    const couleur = {{ {"viable": "#74D14C", "menacee": "#F7DA4E", "non_viable": "#ECA454"}.get(statut_culture, "#6b7d43") | tojson }};
 
     if (typeof L !== "undefined") {
         const position = [{{ commune.latitude | tojson }}, {{ commune.longitude | tojson }}];
