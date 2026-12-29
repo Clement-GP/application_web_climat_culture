@@ -40,9 +40,18 @@ class ErreurEnregistrement(Exception):
     """Échec de la sauvegarde d'un indicateur."""
 
 
-def corriger_par_anomalie(reel_passe, modele_passe, modele_horizon):
-    """Applique la correction additive par anomalies, sans valeur négative."""
-    return max(0, reel_passe + (modele_horizon - modele_passe))
+def corriger_par_anomalie(
+    reel_passe, modele_passe, modele_horizon,
+    autoriser_negatif=False
+):
+    """Applique la correction additive par anomalies."""
+
+    resultat = reel_passe + (modele_horizon - modele_passe)
+
+    if autoriser_negatif:
+        return resultat
+
+    return max(0, resultat)
 
 
 def calculer_moyenne_stress_annuel(donnees_tmax, seuil_stress):
@@ -340,7 +349,9 @@ def _calculer_manquants(contexte):
             "nb_jours_topt": calculer_moyenne_topt_annuel(
                 meteo["tmoy"], culture.t_opt_min_c, culture.t_opt_max_c
             ),
-            "bilan_hydrique": calculer_moyenne_pluie_annuelle(meteo["eau"]),
+            "bilan_hydrique": calculer_moyenne_bilan_hydrique_annuel(
+                meteo, contexte["commune"].latitude
+            ),
         }
     return calculs
 
@@ -532,3 +543,10 @@ def supprimer_indicateurs(proprietaire, anonymes_seulement=False):
         session.commit()
     finally:
         session.close()
+
+if __name__ == "__main__":
+    print(corriger_par_anomalie(-50, -80, -200))
+
+    print(corriger_par_anomalie(
+        -50, -80, -200, autoriser_negatif=True
+    ))
