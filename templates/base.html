@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="fr">
+    <head>
+        <meta charset="utf-8">
+        <meta name="csrf-token" content="{{ csrf_token() }}">
+        <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/logo_ble_noir.svg') }}">
+        <title>{% block titre %}{% endblock %}</title>
+        
+        <!-- Implémentation Bootstrap -->
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet">
+        <!-- CSS -->
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css')}}">
+    </head>
+    <body class="d-flex flex-column min-vh-100">
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js"></script>
+        
+        <nav class="navbar navbar-expand-lg navbar-light">
+            <div class="container-fluid">
+                <!-- Logo et nom du site à gauche -->
+                <a class="navbar-brand" href="{{ url_for('accueil.index') }}">
+                    <img src="{{ url_for('static', filename='images/logo_ble_noir.svg') }}" alt="Logo" width="70" height="70">
+                    Agrimat
+                </a>
+                <!-- Liens à droite -->
+                <div class="collapse navbar-collapse" id="navbarNav">
+                    <ul class="navbar-nav ms-auto">
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('projection.projection') }}">Sélection</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('projection.historique') }}">Historique</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('accueil.faq') }}">FAQ</a>
+                        </li>
+                        <li class="nav-item">
+                            {% if current_user.is_authenticated %}
+                            <a class="btn btn-connexion" href="{{ url_for('utilisateur.compte') }}">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" fill="currentColor" class="bi bi-person-fill nav-bar-icon" viewBox="0 0 16 16">
+                                    <path d="M3 14s-1 0-1-1 1-4 6-4 6 3 6 4-1 1-1 1zm5-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6"/>
+                                </svg>
+                                Mon compte
+                            </a>
+                            {% else %}
+                            <a class="btn btn-connexion" href="{{ url_for('utilisateur.formulaireConnexion') }}">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" fill="currentColor" class="bi bi-person-fill nav-bar-icon" viewBox="0 0 16 16">
+                                    <path d="M3 14s-1 0-1-1 1-4 6-4 6 3 6 4-1 1-1 1zm5-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6"/>
+                                </svg>
+                                Se connecter
+                            </a>
+                            {% endif %}
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+
+        <main class="flex-grow-1">
+            <!-- Message Flash -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-container">
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show message-flash" role="alert">
+                        <span class="message-flash-icone" aria-hidden="true">
+                            {% if category == 'success' %}
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16">
+                                    <path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0m-3.97-3.03a.75.75 0 0 0-1.08.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-.01-1.05z"/>
+                                </svg>
+                            {% elif category in ('warning', 'danger') %}
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16">
+                                    <path d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5m.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2"/>
+                                </svg>
+                            {% else %}
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16">
+                                    <path d="M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16m.93-9.412-1 4.705c-.07.34.029.533.304.533.194 0 .487-.07.686-.246l-.088.416c-.287.346-.92.598-1.465.598-.703 0-1.002-.422-.808-1.319l.738-3.468c.064-.293.006-.399-.287-.47l-.451-.081.082-.381 2.29-.287zM8 5.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2"/>
+                                </svg>
+                            {% endif %}
+                        </span>
+                        <span class="message-flash-texte">{{ message | safe }}</span>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+                    </div>
+                {% endfor %}
+                </div>
+            {% endif %}
+            {% endwith %}
+
+            {% block contenu %}{% endblock %}
+        </main>
+
+        <div class="container">
+            <footer class="d-flex flex-wrap justify-content-between align-items-center py-3 my-4 border-top">
+                 <div class="col-md-4 d-flex align-items-center">
+                    <span class="mb-3 mb-md-0 navbar-brand">Agrimat</span> 
+                </div>
+                <ul class="nav col-md-4 justify-content-end">
+                    <li class="nav-item"><a href="{{ url_for('accueil.index') }}" class="nav-link px-2 text-body-secondary">Accueil</a></li>
+                    <li class="nav-item"><a href="{{ url_for('accueil.apropos') }}" class="nav-link px-2 text-body-secondary">À propos</a></li>
+                    <li class="nav-item"><a href="{{ url_for('accueil.faq') }}" class="nav-link px-2 text-body-secondary">FAQ</a></li>
+                </ul>
+            </footer>
+        </div>
+        <div id="ecran-chargement" class="ecran-chargement" role="status" aria-live="polite" hidden>
+            <div class="ecran-chargement-carte">
+                <div class="ecran-chargement-spinner" aria-hidden="true"></div>
+                <p id="ecran-chargement-message" class="ecran-chargement-message">Chargement des données climatiques...</p>
+                <p class="ecran-chargement-sous-texte">Cela peut prendre quelques secondes.</p>
+            </div>
+        </div>
+        <script>
+            window.afficherChargement = (message) => {
+                const ecran = document.getElementById('ecran-chargement');
+                const texte = document.getElementById('ecran-chargement-message');
+                if (!ecran) return;
+                if (message && texte) texte.textContent = message;
+                ecran.hidden = false;
+            };
+            window.masquerChargement = () => {
+                const ecran = document.getElementById('ecran-chargement');
+                if (ecran) ecran.hidden = true;
+            };
+            window.addEventListener('pageshow', window.masquerChargement);
+            document.querySelectorAll('a[href*="/projection/resultat"]').forEach((lien) => {
+                lien.addEventListener('click', (event) => {
+                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || lien.target === '_blank') return;
+                    window.afficherChargement('Chargement des résultats...');
+                });
+            });
+        </script>
+        <script>
+            document.querySelectorAll('.password-toggle').forEach((bouton) => {
+                bouton.addEventListener('click', () => {
+                    const champ = document.getElementById(bouton.getAttribute('aria-controls'));
+                    if (!champ) return;
+
+                    const motDePasseVisible = champ.type === 'text';
+                    champ.type = motDePasseVisible ? 'password' : 'text';
+                    bouton.setAttribute('aria-pressed', String(!motDePasseVisible));
+                    bouton.setAttribute(
+                        'aria-label',
+                        motDePasseVisible ? 'Afficher le mot de passe' : 'Masquer le mot de passe'
+                    );
+                });
+            });
+        </script>
+        <script>
+            // Supprime les recherches anonymes lors d'un vrai départ du site.
+            // Les navigations internes sont ignorées pour préserver l'historique.
+            (() => {
+                let navigationInterne = false;
+                let expirationTimer;
+                const sessionExpiree = {{ current_user.is_authenticated | tojson }};
+                const dureeSession = 30 * 60 * 1000;
+                const supprimerSessionAnonyme = () => {
+                    if (!sessionExpiree) {
+                        fetch('{{ url_for("projection.clear_anonymous_session") }}', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/x-www-form-urlencoded',
+                                'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content
+                            },
+                            body: 'csrf_token=' + encodeURIComponent(document.querySelector('meta[name="csrf-token"]').content),
+                            keepalive: true
+                        });
+                    }
+                };
+                const reinitialiserExpiration = () => {
+                    if (sessionExpiree) return;
+                    window.clearTimeout(expirationTimer);
+                    expirationTimer = window.setTimeout(supprimerSessionAnonyme, dureeSession);
+                };
+                ["click", "keydown", "pointermove", "scroll"].forEach((evenement) => {
+                    window.addEventListener(evenement, reinitialiserExpiration, { passive: true });
+                });
+                reinitialiserExpiration();
+                document.querySelectorAll('a[href]').forEach((lien) => {
+                    lien.addEventListener('click', () => {
+                        const url = new URL(lien.href, window.location.href);
+                        navigationInterne = url.origin === window.location.origin;
+                    });
+                });
+                document.querySelectorAll('form').forEach((formulaire) => {
+                    formulaire.addEventListener('submit', () => { navigationInterne = true; });
+                });
+                window.addEventListener('pagehide', () => {
+                    if (!navigationInterne) {
+                        supprimerSessionAnonyme();
+                    }
+                });
+            })();
+        </script>
+    </body>
+</html>

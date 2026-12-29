@@ -1,0 +1,11 @@
+id_culture,nom,t_base_c,gdd_maturite_cj,seuil_gel_c,besoin_eau_mm,t_opt_min_c,t_opt_max_c,seuil_stress_thermique_c,source
+1,Blé tendre hiver,0,2312,-4,350-500,12,22,30,Arvalis (t_base vérifiée) - gdd et autres a_completer
+2,Orge hiver,0,2000,-5,400,15,20,30,Arvalis/FAO/Wikipedia/Semences de France
+3,Colza hiver,5,2300,-5,500,12,22,27,Terres Inovia/Terre-net/semae-pedagogie/yara/carbone4/climadiag-agriculture
+4,Maïs grain,6,1600,0,520,20,30,36,Arvalis/Inrae/FAO/Terres Inovia
+5,Tournesol,6,1570,-2,550,20,28,34,Terres Inovia/Arvalis/agribourgogne/INRAE/elicit-plant/permapotes/dasaelfer/opera-connaissances/ragt-seeds
+6,Soja,10,1500,0,450,25,30,38,Terres Inovia/FAO/agriculture-jardinage36/agryco/entraid/picturethisai
+7,Betterave sucrière,5,2500,-4,600,15,20,35,ITB/cmgp-cas/irbab-kbivb/dasaelfer/opera-connaissances/sesvanderhave
+8,Pomme de terre,8,1500,-2,500,15,20,28,Arvalis/FAO/perspectives-agricoles/planete-agrobio/plantes-jardins/plantdepommedeterre
+9,Vigne (raisin de cuve),10,1550,-2,500,25,30,38,IFV/INRAE/wikifarmer/isagri/ephytia/les5duvin
+10,Olivier,9,,-8,325,21,29,40,FranceOlive/olijfboom/olivarbo/wikifarmer
