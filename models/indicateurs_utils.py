@@ -230,7 +230,8 @@ def _lire_contexte(code_insee, id_culture, id_temps):
                 .join(Fact_combinaison,
                       Fact_combinaison.id_combinaison == Fact_indicateur.id_combinaison)
                 .filter(Fact_combinaison.code_insee == commune.code_insee,
-                        Fact_combinaison.id_temps == periode.id_temps)
+                        Fact_combinaison.id_temps == periode.id_temps,
+                        Fact_combinaison.id_culture == culture.id_culture)
             }
             manquants += [
                 (periode, modele) for modele in attendus
@@ -280,21 +281,21 @@ def _ecrire_projection(contexte, calculs, proprietaire):
             # Les deux combinaisons sont verrouillées avant toute lecture, toujours
             # dans le même ordre : deux requêtes identiques passent l'une après l'autre.
             for periode in (passe, horizon):
-                _verrouiller_combinaison(session, commune.code_insee, periode.id_temps)
+                _verrouiller_combinaison(
+                    session, commune.code_insee, periode.id_temps, culture.id_culture
+                )
 
             combi_passe, lignes_passe = _completer_combinaison(
-                session, commune, passe, [None, *modeles], calculs
+                session, commune, culture, passe, [None, *modeles], calculs
             )
             combi_futur, lignes_futur = _completer_combinaison(
-                session, commune, horizon, modeles, calculs
+                session, commune, culture, horizon, modeles, calculs
             )
             if lignes_passe is None or lignes_futur is None:
                 session.rollback()
                 return None
 
-            _enregistrer_consultation(
-                session, proprietaire, combi_futur.id_combinaison, culture.id_culture
-            )
+            _enregistrer_consultation(session, proprietaire, combi_futur.id_combinaison)
             return _resumer(
                 lignes_passe, lignes_futur,
                 {m.id_modele: m.nom_modele for m in modeles},
@@ -303,16 +304,20 @@ def _ecrire_projection(contexte, calculs, proprietaire):
         raise ErreurEnregistrement(str(e)) from e
 
 
-def _verrouiller_combinaison(session, code_insee, id_temps):
+def _verrouiller_combinaison(session, code_insee, id_temps, id_culture):
     """Crée la combinaison si besoin et la verrouille jusqu'à la fin de la transaction."""
-    requete = insert(Fact_combinaison).values(code_insee=code_insee, id_temps=id_temps)
+    requete = insert(Fact_combinaison).values(
+        code_insee=code_insee, id_temps=id_temps, id_culture=id_culture
+    )
     session.execute(requete.on_duplicate_key_update(id_temps=requete.inserted.id_temps))
 
 
-def _completer_combinaison(session, commune, periode, modeles, calculs):
+def _completer_combinaison(session, commune, culture, periode, modeles, calculs):
     """Ajoute les indicateurs encore absents. Lignes = None s'il en manque un."""
     combinaison = session.query(Fact_combinaison).filter_by(
-        code_insee=commune.code_insee, id_temps=periode.id_temps
+        code_insee=commune.code_insee,
+        id_temps=periode.id_temps,
+        id_culture=culture.id_culture,
     ).one()
     lignes = session.query(Fact_indicateur).filter_by(
         id_combinaison=combinaison.id_combinaison
@@ -365,13 +370,9 @@ def _resumer(lignes_passe, lignes_futur, noms_modeles):
     return resultats
 
 
-def _enregistrer_consultation(session, proprietaire, id_combinaison, id_culture):
-    """Relie la combinaison et la culture à l'utilisateur ou au visiteur, sans doublon."""
-    criteres = {
-        "id_combinaison": id_combinaison,
-        "id_culture": id_culture,
-        **proprietaire,
-    }
+def _enregistrer_consultation(session, proprietaire, id_combinaison):
+    """Relie la combinaison à l'utilisateur ou au visiteur, sans doublon."""
+    criteres = {"id_combinaison": id_combinaison, **proprietaire}
     if session.query(Fact_historique).filter_by(**criteres).first() is None:
         session.add(Fact_historique(**criteres))
 
@@ -391,6 +392,7 @@ def recuperer_historique(proprietaire):
             ).one()
             passe = session.query(Fact_combinaison).filter_by(
                 code_insee=futur.code_insee,
+                id_culture=futur.id_culture,
                 id_temps=ID_TEMPS_PASSE,
             ).first()
             lignes = {
@@ -401,7 +403,7 @@ def recuperer_historique(proprietaire):
             historique.append({
                 "code_insee": futur.code_insee,
                 "id_temps": futur.id_temps,
-                "id_culture": consultation.id_culture,
+                "id_culture": futur.id_culture,
                 **_resumer(
                     lignes[passe.id_combinaison] if passe else [],
                     lignes[futur.id_combinaison],
@@ -420,12 +422,13 @@ def recuperer_historique(proprietaire):
         session.close()
 
 
-def actualiser_indicateurs(code_insee, id_temps):
-    """Supprime les lignes de `fact_indicateur` liées à une combinaison pour forcer leur recalcul."""
+def actualiser_indicateurs(code_insee, id_culture, id_temps):
+    """Supprime les lignes de `fact_indicateur` liées à une projection pour forcer leur recalcul."""
     session = Session()
     try:
         combinaisons = session.query(Fact_combinaison).filter(
             Fact_combinaison.code_insee == code_insee,
+            Fact_combinaison.id_culture == id_culture,
             Fact_combinaison.id_temps.in_([ID_TEMPS_PASSE, id_temps]),
         ).all()
 

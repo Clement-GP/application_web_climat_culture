@@ -64,7 +64,7 @@ def actualiser():
         commune = request.form.get("commune")
         culture = request.form.get("culture")
         horizon = request.form.get("horizon")
-        actualiser_indicateurs(commune, horizon)
+        actualiser_indicateurs(commune, culture, horizon)
         return redirect(url_for("projection.resultat", commune=commune, culture=culture, horizon=horizon))
     except Exception:
         return erreur_generique("Échec lors de l'actualisation des indicateurs")
