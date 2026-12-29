@@ -45,6 +45,37 @@ class TestIndicateurs(unittest.TestCase):
         self.assertEqual(indicateurs.corriger_par_anomalie(10, 8, 12), 14)
         self.assertEqual(indicateurs.corriger_par_anomalie(10, 15, 2), 0)
 
+    def test_bilan_hydrique_autorise_valeurs_negatives(self):
+        resultat = indicateurs.corriger_par_anomalie(
+            100, 300, 30, autoriser_negatif=True
+        )
+
+        self.assertEqual(resultat, -170)
+
+    def test_calcul_et0(self):
+        et0 = indicateurs.calculer_et0(
+            15, 25, 20, 48.85, "2025-06-21"
+        )
+
+        self.assertAlmostEqual(et0, 4.6913, places=4)
+    
+    def test_moyenne_bilan_hydrique_annuel(self):
+        meteo = {
+            "eau": {
+                "date": ["2024-06-01", "2024-06-02", "2025-06-01"],
+                "precip": [1, 2, 6],
+            },
+            "tmin": {"t_min": [15, 15, 15]},
+            "tmax": {"t_max": [25, 25, 25]},
+            "tmoy": {"t_moy": [20, 20, 20]},
+        }
+
+        with patch.object(indicateurs, "calculer_et0", return_value=4):
+            bilan = indicateurs.calculer_moyenne_bilan_hydrique_annuel(
+                meteo, 48.85
+            )
+
+        self.assertEqual(bilan, -1.5)               
     def test_resumer_moyenne_et_appaire_les_modeles(self):
         valeurs = {
             "reel": {"gdd": 100, "nb_jours_gel": 4, "nb_jours_stress_thermique": 2, "nb_jours_topt": 5, "bilan_hydrique": 200},
