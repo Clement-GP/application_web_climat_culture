@@ -214,9 +214,7 @@ def calculer_projection(code_insee, id_culture, id_temps, proprietaire):
             combi_futur, lignes_futur = _completer_combinaison(
                 session, commune, culture, horizon, modeles
             )
-            _enregistrer_consultation(
-                session, proprietaire, combi_futur.id_combinaison, culture.id_culture
-            )
+            _enregistrer_consultation(session, proprietaire, combi_futur.id_combinaison)
             resultats = _resumer(lignes_passe, lignes_futur, noms_modeles)
             session.commit()
         except SQLAlchemyError as e:
@@ -241,6 +239,7 @@ def _completer_combinaison(session, commune, culture, periode, modeles):
     criteres = {
         "code_insee": commune.code_insee,
         "id_temps": periode.id_temps,
+        "id_culture": culture.id_culture,
     }
     combinaison = session.query(Fact_combinaison).filter_by(**criteres).first()
     if combinaison is None:
@@ -308,13 +307,9 @@ def _resumer(lignes_passe, lignes_futur, noms_modeles):
     return resultats
 
 
-def _enregistrer_consultation(session, proprietaire, id_combinaison, id_culture):
-    """Relie la combinaison et la culture à l'utilisateur ou au visiteur, sans doublon."""
-    criteres = {
-        "id_combinaison": id_combinaison,
-        "id_culture": id_culture,
-        **proprietaire,
-    }
+def _enregistrer_consultation(session, proprietaire, id_combinaison):
+    """Relie la combinaison à l'utilisateur ou au visiteur, sans doublon."""
+    criteres = {"id_combinaison": id_combinaison, **proprietaire}
     if session.query(Fact_historique).filter_by(**criteres).first() is None:
         session.add(Fact_historique(**criteres))
 
@@ -334,6 +329,7 @@ def recuperer_historique(proprietaire):
             ).one()
             passe = session.query(Fact_combinaison).filter_by(
                 code_insee=futur.code_insee,
+                id_culture=futur.id_culture,
                 id_temps=ID_TEMPS_PASSE,
             ).first()
             lignes = {
@@ -344,7 +340,7 @@ def recuperer_historique(proprietaire):
             historique.append({
                 "code_insee": futur.code_insee,
                 "id_temps": futur.id_temps,
-                "id_culture": consultation.id_culture,
+                "id_culture": futur.id_culture,
                 **_resumer(
                     lignes[passe.id_combinaison] if passe else [],
                     lignes[futur.id_combinaison],
@@ -363,12 +359,13 @@ def recuperer_historique(proprietaire):
         session.close()
 
 
-def actualiser_indicateurs(code_insee, id_temps):
-    """Supprime les lignes de `fact_indicateur` liées à une combinaison pour forcer leur recalcul."""
+def actualiser_indicateurs(code_insee, id_culture, id_temps):
+    """Supprime les lignes de `fact_indicateur` liées à une projection pour forcer leur recalcul."""
     session = Session()
     try:
         combinaisons = session.query(Fact_combinaison).filter(
             Fact_combinaison.code_insee == code_insee,
+            Fact_combinaison.id_culture == id_culture,
             Fact_combinaison.id_temps.in_([ID_TEMPS_PASSE, id_temps]),
         ).all()
 
